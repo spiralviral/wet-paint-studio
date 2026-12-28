@@ -156,6 +156,8 @@ export default function App() {
         createdAt: new Date().toISOString(),
         reason: `Auto-backup before: ${meta.summary}`,
         commitSha: prev.baseCommitSha,
+        gameVersion: prev.gameVersion,
+        sourceFiles: structuredClone(prev.sourceFiles),
         canon: structuredClone(prev.canon),
         studioDrafts: structuredClone(prev.studioDrafts),
       };
@@ -186,7 +188,12 @@ export default function App() {
   };
 
   const handleRestoreBackup = (backup: BackupRecord) => {
-    if (backup.commitSha !== PINNED_COMMIT_SHA) return;
+    if (
+      backup.commitSha !== PINNED_COMMIT_SHA ||
+      backup.gameVersion !== PINNED_GAME_VERSION ||
+      !Array.isArray(backup.sourceFiles) ||
+      !hasCurrentPinnedSourceManifest(backup.sourceFiles)
+    ) return;
     setCanonState((prev) => {
       if (
         prev.baseCommitSha !== PINNED_COMMIT_SHA ||
@@ -198,6 +205,8 @@ export default function App() {
         createdAt: new Date().toISOString(),
         reason: `Pre-restore snapshot (before restoring ${backup.id})`,
         commitSha: prev.baseCommitSha,
+        gameVersion: prev.gameVersion,
+        sourceFiles: structuredClone(prev.sourceFiles),
         canon: structuredClone(prev.canon),
         studioDrafts: structuredClone(prev.studioDrafts),
       };
@@ -216,8 +225,10 @@ export default function App() {
       const preservedSnapshot: BackupRecord = {
         id: makeId('bk'),
         createdAt: new Date().toISOString(),
-        reason: `Pre-pin safety snapshot from ${prev.baseCommitSha.slice(0, 12)}`,
+        reason: `Pre-pin safety snapshot from ${String(prev.baseCommitSha).slice(0, 12)}`,
         commitSha: prev.baseCommitSha,
+        gameVersion: prev.gameVersion,
+        sourceFiles: structuredClone(prev.sourceFiles),
         canon: structuredClone(prev.canon),
         studioDrafts: structuredClone(prev.studioDrafts),
       };
@@ -416,7 +427,7 @@ export default function App() {
           {!isPinnedCanonCurrent && (
             <div className="mx-auto mt-5 max-w-[1100px] rounded-md border border-amber-300 bg-amber-50 px-4 py-3 text-xs text-amber-950 flex flex-wrap items-center justify-between gap-3">
               <div>
-                <strong>Stored canon is from an older game revision.</strong>
+                <strong>Stored canon does not match the pinned game source.</strong>
                 <span className="block mt-1">Current workspace: {String(canonState.baseCommitSha).slice(0, 12)} · Studio pin: {PINNED_COMMIT_SHA.slice(0, 12)}. Canon browsing and Game Pack exchange are locked until the workspace is re-pinned. Export a full backup first if you need to preserve this old snapshot.</span>
               </div>
               <button onClick={() => navigate('revisions')} className="shrink-0 rounded border border-amber-500 px-3 py-1.5 font-medium hover:bg-amber-100">
