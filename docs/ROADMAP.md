@@ -19,7 +19,7 @@
 - Game version: `2`
 - Manifest: `public/canon/source-hashes.json` (28 entries, full SHA-256 digests).
 
-The manifest covers Story Bible 3.3, WORLD_CANON, Phase 0 visual/integration contracts, game types, current mechanic and canon data sources, chapter graph modules, betrayal/reaction sources, ending nodes, and alignment/journal data.
+The Studio exports pinned copies of Story Bible 3.3, WORLD_CANON, the Phase 0 asset manifest, and the Phase 0 integration contract. The 28-file manifest covers those source documents plus game types, current mechanic and canon data sources, chapter graph modules, betrayal/reaction sources, ending nodes, and alignment/journal data.
 
 `public/canon/playable-story-source.json` carries nine source files as a read-only, commit-pinned reference bundle for ChatGPT. It does not execute inside Studio, feed the legacy preview tools, or create a scene editor.
 
