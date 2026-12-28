@@ -457,6 +457,10 @@ test('Backup archive validates repo/schema/structure and creates safety snapshot
   wrongGameVersionArchive.state.gameVersion = 1;
   assert.ok(parseBackupArchive(JSON.stringify(wrongGameVersionArchive)).error?.includes('game version mismatch'));
 
+  const wrongManifestArchive = structuredClone(archive);
+  wrongManifestArchive.state.sourceFiles[0].sha256 = 'a'.repeat(64);
+  assert.ok(parseBackupArchive(JSON.stringify(wrongManifestArchive)).error?.includes('source file manifest'));
+
   // Reject malformed, wrong repo, missing collection, and unsafe keys
   assert.ok(parseBackupArchive('{"bad":true}').error !== null);
   const wrongRepo = structuredClone(archive);
