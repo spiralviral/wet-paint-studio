@@ -7,6 +7,7 @@ import {
   buildChatGptPrompt,
   buildGamePack,
   buildReviewedChangeReport,
+  COLLECTION_ALLOWED_FIELDS,
   SHA256_HEX_RE,
   validateAndDiffChangeSet,
 } from '../src/lib/gamePackEngine.ts';
@@ -108,6 +109,20 @@ test('Playable story source bundle contains chapter and ending sources at the pi
     assert.ok(source, `Missing manifest entry for ${file.path}`);
     assert.equal(createHash('sha256').update(file.content, 'utf8').digest('hex'), source.sha256);
     assert.equal(Buffer.byteLength(file.content, 'utf8'), source.byteLength);
+  }
+});
+
+// 1b. Every pinned record field can pass the same allowlist used by ChangeSet imports
+test('Pinned canon snapshot uses only collection fields accepted by the import validator', () => {
+  for (const [collection, value] of Object.entries(baseCanon)) {
+    const allowed = COLLECTION_ALLOWED_FIELDS[collection as keyof typeof COLLECTION_ALLOWED_FIELDS];
+    if (!allowed) continue;
+    const records = Array.isArray(value) ? value : [value];
+    for (const record of records) {
+      const unexpected = Object.keys(record as Record<string, unknown>)
+        .filter((field) => field !== '_meta' && !allowed.includes(field));
+      assert.deepEqual(unexpected, [], `${collection} contains fields outside its ChangeSet allowlist`);
+    }
   }
 });
 
