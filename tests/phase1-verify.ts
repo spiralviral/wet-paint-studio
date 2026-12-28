@@ -74,6 +74,7 @@ test('Canon counts and full 64-char SHA-256 manifest match pinned WET-PAINT repo
   assert.equal(rawManifest.gameVersion, PINNED_GAME_VERSION);
   assert.equal(rawManifest.sourceBranch, 'work/gpt-visual-audio');
   assert.ok(rawManifest.files.some((f) => f.path === 'docs/WORLD_CANON.md'));
+  assert.ok(fs.existsSync('public/canon/PHASE0_ASSET_MANIFEST.md') && fs.existsSync('public/canon/PHASE0_INTEGRATION_CONTRACT.md'));
   assert.ok(rawManifest.files.some((f) => f.path === 'src/data/chapter5Nodes.ts'));
   assert.ok(rawManifest.files.some((f) => f.path === 'src/data/endingNodes.ts'));
   assert.equal(new Set(rawManifest.files.map((f) => f.path)).size, rawManifest.files.length);
@@ -144,6 +145,7 @@ test('Game Pack export and ChatGPT prompt contain full SHA-256 digests and separ
   assert.ok(prompt.includes('Veyra Quay'));
   assert.ok(prompt.includes('WORLD_CANON.md'));
   assert.ok(prompt.includes('playable-story-source.json'));
+  assert.ok(prompt.includes('PHASE0_ASSET_MANIFEST.md') && prompt.includes('PHASE0_INTEGRATION_CONTRACT.md'));
   assert.ok(prompt.includes(PINNED_COMMIT_SHA));
   assert.ok(prompt.includes(cityTimeHash));
   assert.ok(prompt.includes(rulesHash));
