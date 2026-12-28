@@ -1,13 +1,20 @@
 import assert from 'node:assert/strict';
-import { createPinnedCanonSnapshot, PINNED_SOURCE_FILES } from '../src/data/canonSnapshot.ts';
+import fs from 'node:fs';
+import { createPinnedCanonSnapshot, getPinnedFileHash, PINNED_SOURCE_FILES } from '../src/data/canonSnapshot.ts';
 import {
   applyAcceptedOperations,
   buildChatGptPrompt,
   buildGamePack,
   buildReviewedChangeReport,
+  SHA256_HEX_RE,
   validateAndDiffChangeSet,
 } from '../src/lib/gamePackEngine.ts';
-import { buildBackupArchive, createInitialCanonState, parseBackupArchive } from '../src/lib/studioDb.ts';
+import {
+  applyImportedBackupWithSafetySnapshot,
+  buildBackupArchive,
+  createInitialCanonState,
+  parseBackupArchive,
+} from '../src/lib/studioDb.ts';
 import {
   GAME_PACK_SCHEMA_VERSION,
   PINNED_COMMIT_SHA,
@@ -21,9 +28,17 @@ function test(name: string, fn: () => void) {
 }
 
 const baseCanon = createPinnedCanonSnapshot();
+const rawManifest = JSON.parse(fs.readFileSync('public/canon/source-hashes.json', 'utf8')) as {
+  repo: string;
+  commitSha: string;
+  gameVersion: number;
+  files: Array<{ path: string; sha256: string; byteLength: number; domain: string }>;
+};
+const cityTimeHash = getPinnedFileHash('src/data/cityTime.ts')!;
+const rulesHash = getPinnedFileHash('src/data/rules.ts')!;
 
-// 1. Canon integrity counts (exact commit 6e6939d96ad472bacea271a410ad1911a017be3b)
-test('Canon counts match pinned WET-PAINT repository exactly', () => {
+// 1. Canon integrity counts + single full 64-char SHA-256 manifest consistency
+test('Canon counts and full 64-char SHA-256 manifest match pinned WET-PAINT repository', () => {
   assert.equal(baseCanon.traits.length, 6);
   assert.equal(baseCanon.skills.length, 4);
   assert.equal(baseCanon.rules.startingComposure, 10);
@@ -43,35 +58,51 @@ test('Canon counts match pinned WET-PAINT repository exactly', () => {
   assert.equal(baseCanon.replayModes.length, 5);
   assert.ok(baseCanon.replayModes.some((r) => r.id === 'standard'));
   assert.equal(PINNED_GAME_VERSION, 2);
+
+  // Single authoritative manifest verification
+  assert.equal(rawManifest.repo, PINNED_REPO_NAME);
+  assert.equal(rawManifest.commitSha, PINNED_COMMIT_SHA);
+  assert.equal(rawManifest.gameVersion, PINNED_GAME_VERSION);
+  assert.equal(PINNED_SOURCE_FILES.length, rawManifest.files.length);
+  assert.equal(PINNED_SOURCE_FILES.length, 15);
+  for (let i = 0; i < rawManifest.files.length; i++) {
+    assert.equal(PINNED_SOURCE_FILES[i].path, rawManifest.files[i].path);
+    assert.equal(PINNED_SOURCE_FILES[i].sha256, rawManifest.files[i].sha256);
+    assert.equal(PINNED_SOURCE_FILES[i].byteLength, rawManifest.files[i].byteLength);
+    assert.match(PINNED_SOURCE_FILES[i].sha256, SHA256_HEX_RE);
+  }
 });
 
-// 2. Game Pack export & ChatGPT prompt contract
-test('Game Pack export contains required manifest, separate versions, and prompt', () => {
-  const pack = buildGamePack(
-    baseCanon,
-    { note: 'Studio-only', items: [] },
-    PINNED_SOURCE_FILES
-  );
+// 2. Game Pack export & ChatGPT prompt emit full 64-char hashes
+test('Game Pack export and ChatGPT prompt contain full SHA-256 digests and separate versions', () => {
+  const pack = buildGamePack(baseCanon, { note: 'Studio-only', items: [] }, PINNED_SOURCE_FILES);
   assert.equal(pack.schemaVersion, GAME_PACK_SCHEMA_VERSION);
   assert.equal(pack.gameVersion, 2);
   assert.equal(pack.manifest.repo, PINNED_REPO_NAME);
   assert.equal(pack.manifest.sourceCommitSha, PINNED_COMMIT_SHA);
   assert.equal(pack.manifest.files.length, 15);
+  assert.ok(pack.manifest.files.every((f) => SHA256_HEX_RE.test(f.sha256)));
   assert.equal(pack.manifest.counts.replayModes, 5);
+
   const prompt = buildChatGptPrompt(pack.manifest);
   assert.ok(prompt.includes('Never invent a new clue, lie, or ending'));
   assert.ok(prompt.includes(PINNED_COMMIT_SHA));
+  assert.ok(prompt.includes(cityTimeHash));
+  assert.ok(prompt.includes(rulesHash));
 });
 
-// 3. Round-trip + preservation of existing records + diff accuracy
-test('Valid ProposedChangeSet produces exact diffs and preserves untouched records', () => {
+// 3. Round-trip + exact partial diff + _meta preservation
+test('Valid ProposedChangeSet produces exact diffs and preserves untouched records and _meta', () => {
+  const originalMeta = structuredClone(
+    baseCanon.cityLocations.find((x) => x.id === 'tank_bunder')?._meta
+  );
   const payload = JSON.stringify({
     schemaVersion: '1.0.0',
     kind: 'wet_paint_change_set',
     baseRepo: PINNED_REPO_NAME,
     baseCommitSha: PINNED_COMMIT_SHA,
     baseGameVersion: 2,
-    baseFileHashes: { 'src/data/cityTime.ts': '0e9b559c7667' },
+    baseFileHashes: { 'src/data/cityTime.ts': cityTimeHash },
     author: 'ChatGPT',
     summary: 'Refine Tank Bunder description',
     operations: [
@@ -92,15 +123,14 @@ test('Valid ProposedChangeSet produces exact diffs and preserves untouched recor
   assert.equal(analysis.isStaleRevision, false);
   assert.equal(analysis.counts.modified, 1);
   assert.equal(analysis.counts.errors, 0);
+  assert.equal(analysis.operations[0].valid, true);
   assert.equal(analysis.operations[0].diffs.length, 1);
   assert.equal(analysis.operations[0].diffs[0].field, 'shortRole');
 
   const updated = applyAcceptedOperations(baseCanon, [analysis.operations[0].op]);
-  assert.equal(
-    updated.cityLocations.find((x) => x.id === 'tank_bunder')?.shortRole,
-    'Room 19 landing · Wet door lettering'
-  );
-  // Untouched collections remain identical
+  const modifiedRec = updated.cityLocations.find((x) => x.id === 'tank_bunder');
+  assert.equal(modifiedRec?.shortRole, 'Room 19 landing · Wet door lettering');
+  assert.deepEqual(modifiedRec?._meta, originalMeta);
   assert.deepEqual(updated.replayModes, baseCanon.replayModes);
   assert.deepEqual(updated.scars, baseCanon.scars);
   assert.deepEqual(updated.relics, baseCanon.relics);
@@ -109,7 +139,7 @@ test('Valid ProposedChangeSet produces exact diffs and preserves untouched recor
   assert.ok(report.includes('src/data/cityTime.ts'));
 });
 
-// 4. Invalid & malformed imports rejected safely
+// 4. Malformed JSON, raw Markdown, and prototype-pollution keys rejected
 test('Malformed JSON, raw Markdown, and unsafe keys are rejected', () => {
   assert.equal(validateAndDiffChangeSet('{ broken json', baseCanon, PINNED_SOURCE_FILES).canApply, false);
   assert.equal(
@@ -123,12 +153,37 @@ test('Malformed JSON, raw Markdown, and unsafe keys are rejected', () => {
   );
 });
 
-// 5. Schema version compatibility
-test('Incompatible major schema version rejected; minor diff warns cleanly', () => {
+// 5. Header validation: repo, game version, schema version compatibility
+test('Header enforces repo, gameVersion, and schemaVersion compatibility', () => {
+  const missingRepoAndVer = JSON.stringify({
+    schemaVersion: '1.0.0',
+    kind: 'wet_paint_change_set',
+    baseCommitSha: PINNED_COMMIT_SHA,
+    operations: [],
+  });
+  const a0 = validateAndDiffChangeSet(missingRepoAndVer, baseCanon, PINNED_SOURCE_FILES);
+  assert.equal(a0.canApply, false);
+  assert.ok(a0.globalIssues.some((i) => i.code === 'MISSING_REPO'));
+  assert.ok(a0.globalIssues.some((i) => i.code === 'MISSING_GAME_VERSION'));
+
+  const wrongRepoAndVer = JSON.stringify({
+    schemaVersion: '1.0.0',
+    kind: 'wet_paint_change_set',
+    baseRepo: 'other/REPO',
+    baseGameVersion: 99,
+    baseCommitSha: PINNED_COMMIT_SHA,
+    operations: [],
+  });
+  const aWrong = validateAndDiffChangeSet(wrongRepoAndVer, baseCanon, PINNED_SOURCE_FILES);
+  assert.equal(aWrong.canApply, false);
+  assert.ok(aWrong.globalIssues.some((i) => i.code === 'WRONG_REPO'));
+  assert.ok(aWrong.globalIssues.some((i) => i.code === 'GAME_VERSION_MISMATCH'));
+
   const majorBad = JSON.stringify({
     schemaVersion: '2.0.0',
     kind: 'wet_paint_change_set',
     baseRepo: PINNED_REPO_NAME,
+    baseGameVersion: 2,
     baseCommitSha: PINNED_COMMIT_SHA,
     operations: [],
   });
@@ -140,6 +195,7 @@ test('Incompatible major schema version rejected; minor diff warns cleanly', () 
     schemaVersion: '1.1.0',
     kind: 'wet_paint_change_set',
     baseRepo: PINNED_REPO_NAME,
+    baseGameVersion: 2,
     baseCommitSha: PINNED_COMMIT_SHA,
     operations: [
       {
@@ -158,27 +214,138 @@ test('Incompatible major schema version rejected; minor diff warns cleanly', () 
   assert.ok(a2.globalIssues.some((i) => i.code === 'SCHEMA_MINOR_DIFF'));
 });
 
-// 6. Stale revision detection (commit SHA + file hash)
-test('Detects stale baseCommitSha and mismatched file hash', () => {
+// 6. Stale revision detection (40-char commit SHA + full 64-char SHA-256 + reject truncated hashes)
+test('Detects stale baseCommitSha, mismatched full SHA-256 hash, and rejects truncated prefixes', () => {
   const stale = JSON.stringify({
     schemaVersion: '1.0.0',
     kind: 'wet_paint_change_set',
     baseRepo: PINNED_REPO_NAME,
+    baseGameVersion: 2,
     baseCommitSha: '0000000000000000000000000000000000000000',
-    baseFileHashes: { 'src/data/rules.ts': 'deadbeef0000' },
+    baseFileHashes: { 'src/data/rules.ts': 'a'.repeat(64) },
     operations: [],
   });
   const res = validateAndDiffChangeSet(stale, baseCanon, PINNED_SOURCE_FILES);
   assert.equal(res.isStaleRevision, true);
   assert.equal(res.staleReasons.length, 2);
+
+  const truncated = JSON.stringify({
+    schemaVersion: '1.0.0',
+    kind: 'wet_paint_change_set',
+    baseRepo: PINNED_REPO_NAME,
+    baseGameVersion: 2,
+    baseCommitSha: PINNED_COMMIT_SHA,
+    baseFileHashes: { 'src/data/rules.ts': rulesHash.slice(0, 12) },
+    operations: [],
+  });
+  const resTrunc = validateAndDiffChangeSet(truncated, baseCanon, PINNED_SOURCE_FILES);
+  assert.equal(resTrunc.canApply, false);
+  assert.equal(resTrunc.isStaleRevision, true);
+  assert.ok(resTrunc.globalIssues.some((i) => i.code === 'INVALID_FILE_HASH'));
 });
 
-// 7. Canon guardrail flags invented clues, lies, and endings
+// 7. Strict op validation: destination allowlist, unknown fields, _meta override, duplicate add, exec code, rules guard, bounds
+test('Rejects arbitrary targetSourceFile, unknown fields, _meta overrides, duplicate adds, and exec fields', () => {
+  const adversarial = JSON.stringify({
+    schemaVersion: '1.0.0',
+    kind: 'wet_paint_change_set',
+    baseRepo: PINNED_REPO_NAME,
+    baseGameVersion: 2,
+    baseCommitSha: PINNED_COMMIT_SHA,
+    operations: [
+      {
+        opId: 'op_bad_dest',
+        action: 'modify',
+        collection: 'cityLocations',
+        recordId: 'tank_bunder',
+        targetSourceFile: '../evil.ts',
+        reason: 'Path traversal',
+        after: { shortRole: 'Nope' },
+      },
+      {
+        opId: 'op_wrong_dest',
+        action: 'modify',
+        collection: 'cityLocations',
+        recordId: 'tank_bunder',
+        targetSourceFile: 'src/data/endings.ts',
+        reason: 'Mismatched file',
+        after: { shortRole: 'Nope' },
+      },
+      {
+        opId: 'op_unknown_field',
+        action: 'modify',
+        collection: 'cityLocations',
+        recordId: 'tank_bunder',
+        targetSourceFile: 'src/data/cityTime.ts',
+        reason: 'Unknown property',
+        after: { shortRole: 'Ok', sneakyExtra: 'bad' },
+      },
+      {
+        opId: 'op_meta_override',
+        action: 'modify',
+        collection: 'cityLocations',
+        recordId: 'tank_bunder',
+        targetSourceFile: 'src/data/cityTime.ts',
+        reason: 'Spoof meta',
+        after: { _meta: { canonStatus: 'provisional' } },
+      },
+      {
+        opId: 'op_dup_add',
+        action: 'add',
+        collection: 'cityLocations',
+        recordId: 'tank_bunder',
+        targetSourceFile: 'src/data/cityTime.ts',
+        reason: 'Duplicate add',
+        after: { id: 'tank_bunder', name: 'Dup', shortRole: 'Dup' },
+      },
+      {
+        opId: 'op_exec',
+        action: 'modify',
+        collection: 'cityLocations',
+        recordId: 'tank_bunder',
+        targetSourceFile: 'src/data/cityTime.ts',
+        reason: 'Exec payload',
+        after: { eval: 'alert(1)' },
+      },
+      {
+        opId: 'op_rules_del',
+        action: 'delete',
+        collection: 'rules',
+        recordId: 'rules',
+        targetSourceFile: 'src/data/rules.ts',
+        reason: 'Delete singleton',
+      },
+      {
+        opId: 'op_bad_bounds',
+        action: 'modify',
+        collection: 'companions',
+        recordId: 'nira',
+        targetSourceFile: 'src/data/companions.ts',
+        reason: 'Trust out of bounds',
+        after: { startingTrust: 15 },
+      },
+    ],
+  });
+  const res = validateAndDiffChangeSet(adversarial, baseCanon, PINNED_SOURCE_FILES);
+  assert.equal(res.operations.length, 8);
+  assert.ok(res.operations.every((r) => !r.valid));
+  assert.ok(res.operations[0].issues.some((i) => i.code === 'INVALID_TARGET_SOURCE_FILE'));
+  assert.ok(res.operations[1].issues.some((i) => i.code === 'INVALID_TARGET_SOURCE_FILE'));
+  assert.ok(res.operations[2].issues.some((i) => i.code === 'UNKNOWN_FIELD'));
+  assert.ok(res.operations[3].issues.some((i) => i.code === 'META_OVERRIDE_FORBIDDEN'));
+  assert.ok(res.operations[4].issues.some((i) => i.code === 'DUPLICATE_RECORD_ID'));
+  assert.ok(res.operations[5].issues.some((i) => i.code === 'NO_EXEC_CODE'));
+  assert.ok(res.operations[6].issues.some((i) => i.code === 'RULES_SINGLETON_ACTION'));
+  assert.ok(res.operations[7].issues.some((i) => i.code === 'TRUST_RANGE'));
+});
+
+// 8. Canon guardrail flags invented clues, lies, and endings
 test('Flags unauthorized invented lie/clue/ending operations', () => {
   const invented = JSON.stringify({
     schemaVersion: '1.0.0',
     kind: 'wet_paint_change_set',
     baseRepo: PINNED_REPO_NAME,
+    baseGameVersion: 2,
     baseCommitSha: PINNED_COMMIT_SHA,
     operations: [
       {
@@ -188,7 +355,7 @@ test('Flags unauthorized invented lie/clue/ending operations', () => {
         recordId: 'invented_ending',
         targetSourceFile: 'src/data/endings.ts',
         reason: 'Testing guardrail',
-        after: { id: 'invented_ending', title: 'Sixth Ending' },
+        after: { id: 'invented_ending', order: 6, title: 'Sixth Ending', needs: 'None' },
       },
       {
         opId: 'op_bad_lie',
@@ -202,21 +369,58 @@ test('Flags unauthorized invented lie/clue/ending operations', () => {
     ],
   });
   const res = validateAndDiffChangeSet(invented, baseCanon, PINNED_SOURCE_FILES);
+  assert.equal(res.operations[0].valid, true);
+  assert.equal(res.operations[1].valid, true);
   assert.equal(res.operations[0].guardrailBlocked, true);
   assert.equal(res.operations[1].guardrailBlocked, true);
   assert.equal(res.counts.added, 2);
 });
 
-// 8. Backup archive round-trip & integrity
-test('Backup archive exports and parses cleanly without mutation', () => {
-  const state = createInitialCanonState();
-  const archive = buildBackupArchive(state);
-  const raw = JSON.stringify(archive);
-  const { archive: parsed, error } = parseBackupArchive(raw);
+// 9. Backup archive validation & pre-import safety snapshot
+test('Backup archive validates repo/schema/structure and creates safety snapshot on restore', () => {
+  const current = createInitialCanonState();
+  const modifiedCanon = structuredClone(current.canon);
+  modifiedCanon.cityLocations[0].shortRole = 'Active Workspace Version';
+  current.canon = modifiedCanon;
+
+  const archive = buildBackupArchive(createInitialCanonState());
+  assert.equal(archive.repo, PINNED_REPO_NAME);
+  const { archive: parsed, error } = parseBackupArchive(JSON.stringify(archive));
   assert.equal(error, null);
   assert.equal(parsed?.state.baseCommitSha, PINNED_COMMIT_SHA);
   assert.equal(parsed?.state.canon.replayModes.length, 5);
+  assert.ok(parsed?.state.sourceFiles.every((f) => SHA256_HEX_RE.test(f.sha256)));
+
+  // Reject malformed, wrong repo, missing collection, and unsafe keys
   assert.ok(parseBackupArchive('{"bad":true}').error !== null);
+  const wrongRepo = structuredClone(archive);
+  (wrongRepo as unknown as Record<string, unknown>).repo = 'other/REPO';
+  assert.ok(parseBackupArchive(JSON.stringify(wrongRepo)).error?.includes('repository mismatch'));
+
+  const missingCol = structuredClone(archive) as unknown as { state: { canon: Record<string, unknown> } };
+  delete missingCol.state.canon.endings;
+  assert.ok(parseBackupArchive(JSON.stringify(missingCol)).error?.includes('endings'));
+
+  assert.ok(
+    parseBackupArchive('{"archiveKind":"wet_paint_studio_backup","schemaVersion":"1.0.0","__proto__":{"x":1}}').error?.includes('unsafe key')
+  );
+
+  // Restore creates pre-import safety snapshot preserving active workspace state
+  const restored = applyImportedBackupWithSafetySnapshot(
+    current,
+    parsed!.state,
+    'bk_safety_test',
+    parsed!.exportedAt
+  );
+  assert.equal(restored.backups[0].id, 'bk_safety_test');
+  assert.equal(
+    restored.backups[0].canon.cityLocations[0].shortRole,
+    'Active Workspace Version'
+  );
+  assert.equal(
+    restored.canon.cityLocations[0].shortRole,
+    'Room 19 landing · Door lettering'
+  );
 });
 
-console.log('ALL PHASE 1 CHECKS PASSED.');
+console.log('ALL PHASE 1.1 CHECKS PASSED.');

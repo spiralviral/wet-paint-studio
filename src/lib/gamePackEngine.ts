@@ -19,6 +19,21 @@ import {
 } from '../types/studioCanon';
 
 const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+const FORBIDDEN_EXEC_FIELDS = new Set([
+  'script',
+  'eval',
+  'code',
+  'fn',
+  'function',
+  'handler',
+  'html',
+  'innerHTML',
+  'dangerouslySetInnerHTML',
+]);
+
+export const SHA256_HEX_RE = /^[a-f0-9]{64}$/;
+export const COMMIT_SHA_RE = /^[a-f0-9]{40}$/;
+const RECORD_ID_RE = /^[a-zA-Z0-9_-]{1,80}$/;
 
 const VALID_COLLECTIONS = new Set<CanonCollectionKey>([
   'rules',
@@ -58,7 +73,135 @@ export const COLLECTION_TO_DEFAULT_FILE: Record<CanonCollectionKey, string> = {
   replayModes: 'src/data/replayModes.ts',
 };
 
-function containsForbiddenKey(obj: unknown, depth = 0): string | null {
+/**
+ * Strict destination allowlist per collection.
+ * Prevents arbitrary targetSourceFile paths or path traversal in imported ChangeSets.
+ */
+export const COLLECTION_ALLOWED_SOURCE_FILES: Record<CanonCollectionKey, readonly string[]> = {
+  rules: ['src/data/rules.ts'],
+  traits: ['src/data/rules.ts'],
+  skills: ['src/data/rules.ts'],
+  scars: ['src/data/itemsAndScars.ts'],
+  itemsAndLies: ['src/data/itemsAndScars.ts'],
+  relics: ['src/data/relics.ts'],
+  canvases: ['src/data/canvases.ts'],
+  rumours: ['src/data/rumours.ts'],
+  thirtiethClues: ['src/data/thirtiethName.ts'],
+  companions: ['src/data/companions.ts'],
+  characters: ['src/data/characters.ts', 'public/assets/aistudio/Wet_Paint_story_bible_3e81b42c.md'],
+  cityLocations: ['src/data/cityTime.ts'],
+  chapters: ['public/assets/aistudio/Wet_Paint_story_bible_3e81b42c.md', 'src/data/story.ts'],
+  encounters: ['src/data/encountersData.ts'],
+  endings: ['src/data/endings.ts'],
+  replayModes: ['src/data/replayModes.ts'],
+};
+
+/**
+ * Strict field allowlist per canon collection.
+ * Prevents unknown properties or _meta overrides from entering structured canon records.
+ */
+export const COLLECTION_ALLOWED_FIELDS: Record<CanonCollectionKey, readonly string[]> = {
+  rules: [
+    'gameTitle',
+    'setting',
+    'repo',
+    'commitSha',
+    'commitDate',
+    'gameVersion',
+    'refrain',
+    'difficulty',
+    'startingComposure',
+    'maxPockets',
+    'debtPerBurden',
+    'startingTrust',
+    'trustRange',
+    'traitRange',
+    'startingWitnesses',
+    'gridSize',
+    'gridMoveRange',
+    'coverDefenseBonus',
+    'cityRules',
+    'writingRules',
+    'factions',
+    'cityTime',
+    'moodRoll',
+  ],
+  traits: ['id', 'label', 'lowLabel', 'highLabel', 'min', 'max', 'start'],
+  skills: ['id', 'label', 'startingBonus', 'note'],
+  scars: [
+    'id',
+    'roll',
+    'name',
+    'costNow',
+    'leaves',
+    'handsDeltaNow',
+    'handsDeltaPermanent',
+    'legsDeltaChapter',
+    'eyeDeltaPermanent',
+    'composureMaxDelta',
+    'selfDeltaPermanent',
+    'waryStrangers',
+    'philoDrinkersTrust',
+    'missedClueNote',
+    'hiddenLayerSeen',
+    'activePenaltyLabel',
+  ],
+  itemsAndLies: ['id', 'name', 'kind', 'slots', 'droppable', 'source', 'description'],
+  relics: ['id', 'name', 'does', 'rechargesWhen'],
+  canvases: ['id', 'name', 'slots', 'subject', 'does', 'seenRequirement'],
+  rumours: [
+    'id',
+    'title',
+    'source',
+    'startsTrue',
+    'threshold',
+    'gossip',
+    'crookedTruth',
+    'effectOnManifest',
+  ],
+  thirtiethClues: ['id', 'title', 'whereFound', 'text'],
+  companions: ['id', 'name', 'role', 'startingTrust', 'values', 'dislikes', 'sharedMoveName'],
+  characters: ['id', 'name', 'role', 'note'],
+  cityLocations: ['id', 'name', 'shortRole', 'goodEffect', 'badEffect'],
+  chapters: ['id', 'number', 'title', 'lie', 'effect', 'night', 'mainFight'],
+  encounters: [
+    'id',
+    'mode',
+    'title',
+    'location',
+    'clockLabel',
+    'summary',
+    'sceneryTip',
+    'gridSize',
+    'moveRange',
+    'coverBonus',
+  ],
+  endings: ['id', 'order', 'title', 'needs', 'lastImage'],
+  replayModes: ['id', 'label', 'shortRule', 'detail'],
+};
+
+const REQUIRED_FIELDS_ON_ADD: Partial<Record<CanonCollectionKey, readonly string[]>> = {
+  traits: ['label', 'min', 'max', 'start'],
+  skills: ['label', 'startingBonus'],
+  scars: ['roll', 'name', 'costNow', 'leaves'],
+  itemsAndLies: ['name', 'kind'],
+  relics: ['name', 'does'],
+  canvases: ['name', 'slots', 'subject', 'does'],
+  rumours: ['title', 'gossip'],
+  thirtiethClues: ['title', 'text'],
+  companions: ['name', 'role', 'startingTrust'],
+  characters: ['name', 'role'],
+  cityLocations: ['name', 'shortRole'],
+  chapters: ['number', 'title', 'lie'],
+  encounters: ['mode', 'title', 'summary'],
+  endings: ['order', 'title', 'needs'],
+  replayModes: ['label', 'shortRule'],
+};
+
+const RULES_STRING_ARRAY_FIELDS = new Set(['cityRules', 'writingRules', 'factions']);
+const RULES_OBJECT_FIELDS = new Set(['difficulty', 'trustRange', 'traitRange', 'cityTime']);
+
+export function containsForbiddenKey(obj: unknown, depth = 0): string | null {
   if (depth > 16 || obj === null || typeof obj !== 'object') return null;
   if (Array.isArray(obj)) {
     for (const item of obj) {
@@ -73,6 +216,30 @@ function containsForbiddenKey(obj: unknown, depth = 0): string | null {
     if (hit) return hit;
   }
   return null;
+}
+
+function isPlainObject(v: unknown): v is Record<string, unknown> {
+  return v !== null && typeof v === 'object' && !Array.isArray(v);
+}
+
+function isSafeSourcePath(p: string): boolean {
+  if (!p || p.startsWith('/') || p.includes('\\') || p.includes('..') || p.includes('\0')) {
+    return false;
+  }
+  return true;
+}
+
+function isValidJsonPrimitiveOrNested(v: unknown, depth = 0): boolean {
+  if (depth > 4) return false;
+  if (v === null || typeof v === 'string' || typeof v === 'boolean') return true;
+  if (typeof v === 'number') return Number.isFinite(v);
+  if (Array.isArray(v)) return v.every((item) => isValidJsonPrimitiveOrNested(item, depth + 1));
+  if (isPlainObject(v)) {
+    return Object.entries(v).every(
+      ([k, val]) => !FORBIDDEN_KEYS.has(k) && isValidJsonPrimitiveOrNested(val, depth + 1)
+    );
+  }
+  return false;
 }
 
 function stableEquals(a: unknown, b: unknown): boolean {
@@ -286,7 +453,8 @@ export function validateAndDiffChangeSet(
   rawText: string,
   currentCanon: GamePackCanon,
   sourceFiles: SourceFileHash[],
-  pinnedCommitSha: string = PINNED_COMMIT_SHA
+  pinnedCommitSha: string = PINNED_COMMIT_SHA,
+  pinnedGameVersion: number = PINNED_GAME_VERSION
 ): ChangeSetAnalysis {
   const emptyCounts = { added: 0, modified: 0, deleted: 0, errors: 0, warnings: 0 };
 
@@ -411,7 +579,13 @@ export function validateAndDiffChangeSet(
     });
   }
 
-  if (cs.baseRepo && cs.baseRepo !== PINNED_REPO_NAME) {
+  if (typeof cs.baseRepo !== 'string' || !cs.baseRepo.trim()) {
+    globalIssues.push({
+      severity: 'error',
+      code: 'MISSING_REPO',
+      message: `Missing required baseRepo. Expected "${PINNED_REPO_NAME}".`,
+    });
+  } else if (cs.baseRepo !== PINNED_REPO_NAME) {
     globalIssues.push({
       severity: 'error',
       code: 'WRONG_REPO',
@@ -419,33 +593,79 @@ export function validateAndDiffChangeSet(
     });
   }
 
-  if (cs.baseGameVersion !== undefined && cs.baseGameVersion !== PINNED_GAME_VERSION) {
+  if (typeof cs.baseGameVersion !== 'number' || !Number.isInteger(cs.baseGameVersion)) {
     globalIssues.push({
-      severity: 'warning',
+      severity: 'error',
+      code: 'MISSING_GAME_VERSION',
+      message: `Missing or non-integer baseGameVersion. Expected ${pinnedGameVersion}.`,
+    });
+  } else if (cs.baseGameVersion !== pinnedGameVersion) {
+    globalIssues.push({
+      severity: 'error',
       code: 'GAME_VERSION_MISMATCH',
-      message: `Imported baseGameVersion (${String(cs.baseGameVersion)}) differs from pinned gameVersion (${PINNED_GAME_VERSION}).`,
+      message: `Imported baseGameVersion (${String(cs.baseGameVersion)}) does not match pinned gameVersion (${pinnedGameVersion}).`,
     });
   }
 
-  // Stale revision detection
+  // Stale revision detection (strict commit SHA + full 64-char SHA-256 hashes)
   const staleReasons: string[] = [];
   if (typeof cs.baseCommitSha !== 'string' || !cs.baseCommitSha.trim()) {
+    globalIssues.push({
+      severity: 'error',
+      code: 'MISSING_COMMIT_SHA',
+      message: 'Missing required baseCommitSha — baseline revision cannot be verified.',
+    });
     staleReasons.push('Missing baseCommitSha — baseline revision cannot be verified.');
+  } else if (!COMMIT_SHA_RE.test(cs.baseCommitSha)) {
+    globalIssues.push({
+      severity: 'error',
+      code: 'INVALID_COMMIT_SHA',
+      message: `Invalid baseCommitSha "${cs.baseCommitSha}". Expected a full 40-character lowercase hex commit SHA.`,
+    });
+    staleReasons.push('Malformed baseCommitSha (must be 40-character lowercase hex).');
   } else if (cs.baseCommitSha !== pinnedCommitSha) {
     staleReasons.push(
-      `Commit mismatch: change set targets ${cs.baseCommitSha.slice(0, 12)}, Studio baseline is ${pinnedCommitSha.slice(0, 12)}.`
+      `Commit mismatch: change set targets ${cs.baseCommitSha}, Studio baseline is ${pinnedCommitSha}.`
     );
   }
 
   const hashMap = new Map(sourceFiles.map((f) => [f.path, f.sha256]));
-  if (cs.baseFileHashes && typeof cs.baseFileHashes === 'object') {
-    for (const [path, providedHash] of Object.entries(cs.baseFileHashes)) {
-      const expected = hashMap.get(path);
-      if (expected && expected !== providedHash) {
-        staleReasons.push(`Stale file hash for ${path}: expected ${expected}, got ${providedHash}.`);
+  if (cs.baseFileHashes !== undefined) {
+    if (!isPlainObject(cs.baseFileHashes)) {
+      globalIssues.push({
+        severity: 'error',
+        code: 'INVALID_FILE_HASHES',
+        message: 'baseFileHashes must be an object mapping repository paths to 64-character SHA-256 hashes.',
+      });
+    } else {
+      for (const [path, providedHash] of Object.entries(cs.baseFileHashes)) {
+        if (typeof providedHash !== 'string' || !SHA256_HEX_RE.test(providedHash)) {
+          globalIssues.push({
+            severity: 'error',
+            code: 'INVALID_FILE_HASH',
+            path,
+            message: `Invalid SHA-256 hash for "${path}": got "${String(providedHash)}". Expected a full 64-character lowercase hex digest.`,
+          });
+          staleReasons.push(`Invalid or truncated SHA-256 hash for ${path}.`);
+          continue;
+        }
+        const expected = hashMap.get(path);
+        if (!expected) {
+          globalIssues.push({
+            severity: 'warning',
+            code: 'UNKNOWN_MANIFEST_PATH',
+            path,
+            message: `File "${path}" in baseFileHashes is not present in the pinned source manifest.`,
+          });
+        } else if (expected !== providedHash) {
+          staleReasons.push(
+            `Stale file hash for ${path}: expected ${expected}, got ${providedHash}.`
+          );
+        }
       }
     }
   }
+
   const isStaleRevision = staleReasons.length > 0;
   if (isStaleRevision) {
     globalIssues.push({
@@ -474,7 +694,7 @@ export function validateAndDiffChangeSet(
     const issues: ValidationIssue[] = [];
     let guardrailBlocked = false;
 
-    if (!op || typeof op !== 'object') {
+    if (!isPlainObject(op)) {
       issues.push({ severity: 'error', code: 'BAD_OP', message: 'Operation entry must be an object.' });
       reviewed.push({
         op: rawOp as ProposedOperation,
@@ -487,7 +707,7 @@ export function validateAndDiffChangeSet(
       continue;
     }
 
-    if (!op.opId || typeof op.opId !== 'string') {
+    if (!op.opId || typeof op.opId !== 'string' || !op.opId.trim()) {
       issues.push({ severity: 'error', code: 'MISSING_OP_ID', message: 'Operation missing string opId.' });
     } else if (seenOpIds.has(op.opId)) {
       issues.push({ severity: 'error', code: 'DUPLICATE_OP_ID', opId: op.opId, message: `Duplicate opId "${op.opId}".` });
@@ -499,7 +719,8 @@ export function validateAndDiffChangeSet(
       issues.push({ severity: 'error', code: 'INVALID_ACTION', opId: op.opId, message: `Invalid action "${String(op.action)}".` });
     }
 
-    if (!op.collection || !VALID_COLLECTIONS.has(op.collection)) {
+    const hasValidCollection = !!op.collection && VALID_COLLECTIONS.has(op.collection);
+    if (!hasValidCollection) {
       issues.push({
         severity: 'error',
         code: 'INVALID_COLLECTION',
@@ -508,25 +729,69 @@ export function validateAndDiffChangeSet(
       });
     }
 
-    if (!op.recordId || typeof op.recordId !== 'string') {
-      issues.push({ severity: 'error', code: 'MISSING_RECORD_ID', opId: op.opId, message: 'Missing recordId.' });
+    if (!op.recordId || typeof op.recordId !== 'string' || !RECORD_ID_RE.test(op.recordId)) {
+      issues.push({
+        severity: 'error',
+        code: 'INVALID_RECORD_ID',
+        opId: op.opId,
+        message: `Invalid or missing recordId "${String(op.recordId)}". Use alphanumeric characters, hyphens, or underscores only.`,
+      });
     }
 
     const collection = op.collection as CanonCollectionKey;
+
+    // Strict destination mapping validation
+    const allowedFiles = hasValidCollection ? COLLECTION_ALLOWED_SOURCE_FILES[collection] : [];
+    if (typeof op.targetSourceFile !== 'string' || !op.targetSourceFile.trim()) {
+      issues.push({
+        severity: 'error',
+        code: 'MISSING_TARGET_FILE',
+        opId: op.opId,
+        message: 'Operation must specify targetSourceFile matching the collection’s repository source file.',
+      });
+    } else if (!isSafeSourcePath(op.targetSourceFile)) {
+      issues.push({
+        severity: 'error',
+        code: 'INVALID_TARGET_SOURCE_FILE',
+        opId: op.opId,
+        path: op.targetSourceFile,
+        message: `Unsafe targetSourceFile path "${op.targetSourceFile}".`,
+      });
+    } else if (hasValidCollection && !allowedFiles.includes(op.targetSourceFile)) {
+      issues.push({
+        severity: 'error',
+        code: 'INVALID_TARGET_SOURCE_FILE',
+        opId: op.opId,
+        path: op.targetSourceFile,
+        message: `targetSourceFile "${op.targetSourceFile}" is not allowed for collection "${collection}". Allowed: ${allowedFiles.join(', ')}.`,
+      });
+    }
+
     const current =
-      VALID_COLLECTIONS.has(collection) && typeof op.recordId === 'string'
+      hasValidCollection && typeof op.recordId === 'string' && RECORD_ID_RE.test(op.recordId)
         ? getCurrentRecord(currentCanon, collection, op.recordId)
         : null;
 
-    // Validate operation semantics & numeric canon bounds
-    if (op.action === 'add' && current) {
+    // Rules singleton protection
+    if (hasValidCollection && collection === 'rules' && (op.action === 'add' || op.action === 'delete')) {
       issues.push({
-        severity: 'warning',
-        code: 'ADD_EXISTS',
+        severity: 'error',
+        code: 'RULES_SINGLETON_ACTION',
         opId: op.opId,
-        message: `Record "${op.recordId}" already exists in ${op.collection}; applying will replace it.`,
+        message: `Collection "rules" is a singleton object and only supports action "modify".`,
       });
     }
+
+    // Explicit rejection of duplicate additions
+    if (op.action === 'add' && current && collection !== 'rules') {
+      issues.push({
+        severity: 'error',
+        code: 'DUPLICATE_RECORD_ID',
+        opId: op.opId,
+        message: `Record "${op.recordId}" already exists in ${op.collection}. Duplicate additions are rejected — use action "modify" to update it.`,
+      });
+    }
+
     if ((op.action === 'modify' || op.action === 'delete') && !current && collection !== 'rules') {
       issues.push({
         severity: 'error',
@@ -536,18 +801,109 @@ export function validateAndDiffChangeSet(
       });
     }
 
-    if ((op.action === 'add' || op.action === 'modify') && (!op.after || typeof op.after !== 'object')) {
+    if ((op.action === 'add' || op.action === 'modify') && !isPlainObject(op.after)) {
       issues.push({
         severity: 'error',
         code: 'MISSING_AFTER',
         opId: op.opId,
-        message: `Action "${op.action}" requires an "after" object payload.`,
+        message: `Action "${op.action}" requires a plain object "after" payload.`,
       });
     }
 
-    // Mechanical range guards
-    if (op.after && typeof op.after === 'object') {
-      const a = op.after as Record<string, unknown>;
+    // Strict field allowlist, _meta protection, type validation & mechanical bounds
+    if (isPlainObject(op.after) && hasValidCollection) {
+      const a = op.after;
+      const allowedFields = new Set(COLLECTION_ALLOWED_FIELDS[collection]);
+
+      for (const [key, val] of Object.entries(a)) {
+        if (key === '_meta') {
+          issues.push({
+            severity: 'error',
+            code: 'META_OVERRIDE_FORBIDDEN',
+            opId: op.opId,
+            path: key,
+            message: 'Imported records cannot override "_meta" provenance metadata.',
+          });
+          continue;
+        }
+        if (FORBIDDEN_EXEC_FIELDS.has(key)) {
+          issues.push({
+            severity: 'error',
+            code: 'NO_EXEC_CODE',
+            opId: op.opId,
+            path: key,
+            message: `Forbidden executable/markup field "${key}" in imported payload.`,
+          });
+          continue;
+        }
+        if (!allowedFields.has(key)) {
+          issues.push({
+            severity: 'error',
+            code: 'UNKNOWN_FIELD',
+            opId: op.opId,
+            path: key,
+            message: `Unknown property "${key}" is not allowed on collection "${collection}".`,
+          });
+          continue;
+        }
+        if (!isValidJsonPrimitiveOrNested(val)) {
+          issues.push({
+            severity: 'error',
+            code: 'INVALID_FIELD_VALUE',
+            opId: op.opId,
+            path: key,
+            message: `Field "${key}" contains an invalid or overly nested value.`,
+          });
+          continue;
+        }
+        if (collection === 'rules') {
+          if (RULES_STRING_ARRAY_FIELDS.has(key)) {
+            if (!Array.isArray(val) || !val.every((item) => typeof item === 'string')) {
+              issues.push({
+                severity: 'error',
+                code: 'INVALID_FIELD_TYPE',
+                opId: op.opId,
+                path: key,
+                message: `Rules field "${key}" must be an array of strings.`,
+              });
+            }
+          } else if (RULES_OBJECT_FIELDS.has(key) && !isPlainObject(val)) {
+            issues.push({
+              severity: 'error',
+              code: 'INVALID_FIELD_TYPE',
+              opId: op.opId,
+              path: key,
+              message: `Rules field "${key}" must be an object.`,
+            });
+          }
+        }
+      }
+
+      if (collection !== 'rules' && a.id !== undefined && a.id !== op.recordId) {
+        issues.push({
+          severity: 'error',
+          code: 'RECORD_ID_MISMATCH',
+          opId: op.opId,
+          path: 'id',
+          message: `Payload id "${String(a.id)}" does not match operation recordId "${op.recordId}".`,
+        });
+      }
+
+      if (op.action === 'add') {
+        const required = REQUIRED_FIELDS_ON_ADD[collection] || [];
+        for (const reqField of required) {
+          if (a[reqField] === undefined || a[reqField] === null || a[reqField] === '') {
+            issues.push({
+              severity: 'error',
+              code: 'MISSING_REQUIRED_FIELD',
+              opId: op.opId,
+              path: reqField,
+              message: `New record in "${collection}" is missing required field "${reqField}".`,
+            });
+          }
+        }
+      }
+
       if (collection === 'traits') {
         if (typeof a.min === 'number' && (a.min < -10 || a.min > 10)) {
           issues.push({ severity: 'error', code: 'TRAIT_RANGE', opId: op.opId, path: 'min', message: 'Trait min must remain within -10..+10.' });
@@ -570,13 +926,25 @@ export function validateAndDiffChangeSet(
           });
         }
       }
-      if (typeof a.script === 'string' || typeof a.eval === 'string') {
-        issues.push({
-          severity: 'error',
-          code: 'NO_EXEC_CODE',
-          opId: op.opId,
-          message: 'Executable script/eval fields are forbidden in imported packs.',
-        });
+      if (collection === 'rules') {
+        if (a.repo !== undefined && a.repo !== PINNED_REPO_NAME) {
+          issues.push({
+            severity: 'error',
+            code: 'WRONG_REPO',
+            opId: op.opId,
+            path: 'repo',
+            message: `Cannot change rules.repo away from "${PINNED_REPO_NAME}".`,
+          });
+        }
+        if (a.gameVersion !== undefined && a.gameVersion !== pinnedGameVersion) {
+          issues.push({
+            severity: 'error',
+            code: 'GAME_VERSION_MISMATCH',
+            opId: op.opId,
+            path: 'gameVersion',
+            message: `Cannot alter rules.gameVersion inside a ChangeSet targeting v${pinnedGameVersion}.`,
+          });
+        }
       }
     }
 
@@ -599,16 +967,15 @@ export function validateAndDiffChangeSet(
       }
     }
 
-    const beforeForDiff =
-      op.action === 'add'
-        ? null
-        : current;
+    const beforeForDiff = op.action === 'add' ? null : current;
     const afterForDiff =
       op.action === 'delete'
         ? null
-        : op.action === 'modify' && op.after && current
+        : op.action === 'modify' && isPlainObject(op.after) && current
         ? { ...current, ...op.after }
-        : (op.after as Record<string, unknown> | null) || null;
+        : isPlainObject(op.after)
+        ? op.after
+        : null;
 
     const diffs = computeFieldDiffs(beforeForDiff, afterForDiff);
 
@@ -621,13 +988,10 @@ export function validateAndDiffChangeSet(
       action: (op.action as ProposedOperation['action']) || 'modify',
       collection,
       recordId: op.recordId || 'unknown',
-      targetSourceFile:
-        typeof op.targetSourceFile === 'string' && op.targetSourceFile.trim()
-          ? op.targetSourceFile
-          : COLLECTION_TO_DEFAULT_FILE[collection] || 'src/data/rules.ts',
+      targetSourceFile: typeof op.targetSourceFile === 'string' ? op.targetSourceFile : '',
       reason: typeof op.reason === 'string' ? op.reason : '',
       before: beforeForDiff,
-      after: op.after || null,
+      after: isPlainObject(op.after) ? op.after : null,
       canonNote: op.canonNote,
     };
 
@@ -667,13 +1031,23 @@ export function applyAcceptedOperations(
   const next = structuredClone(currentCanon);
 
   for (const op of ops) {
+    if (!VALID_COLLECTIONS.has(op.collection)) continue;
+
     if (op.collection === 'rules') {
-      if (op.action === 'modify' && op.after) {
-        next.rules = { ...next.rules, ...op.after };
+      if (op.action === 'modify' && op.after && isPlainObject(op.after)) {
+        const allowed = new Set(COLLECTION_ALLOWED_FIELDS.rules);
+        const safePatch: Record<string, unknown> = {};
+        for (const [k, v] of Object.entries(op.after)) {
+          if (allowed.has(k) && k !== '_meta' && !FORBIDDEN_KEYS.has(k) && !FORBIDDEN_EXEC_FIELDS.has(k)) {
+            safePatch[k] = structuredClone(v);
+          }
+        }
+        next.rules = { ...next.rules, ...safePatch };
       }
       continue;
     }
 
+    const allowed = new Set(COLLECTION_ALLOWED_FIELDS[op.collection]);
     const list = next[op.collection];
     const idx = list.findIndex((r) => r.id === op.recordId);
 
@@ -682,9 +1056,17 @@ export function applyAcceptedOperations(
       continue;
     }
 
-    if (op.action === 'add' && op.after) {
+    if (op.action === 'add' && op.after && isPlainObject(op.after)) {
+      // Never silently overwrite an existing record on add
+      if (idx >= 0) continue;
+      const safeBody: Record<string, unknown> = {};
+      for (const [k, v] of Object.entries(op.after)) {
+        if (allowed.has(k) && k !== '_meta' && !FORBIDDEN_KEYS.has(k) && !FORBIDDEN_EXEC_FIELDS.has(k)) {
+          safeBody[k] = structuredClone(v);
+        }
+      }
       const created: CanonRecord = {
-        ...structuredClone(op.after),
+        ...safeBody,
         id: op.recordId,
         _meta: {
           sourceFile: op.targetSourceFile || COLLECTION_TO_DEFAULT_FILE[op.collection],
@@ -692,23 +1074,31 @@ export function applyAcceptedOperations(
           canonStatus: 'provisional',
         },
       };
-      if (idx >= 0) list[idx] = created;
-      else list.push(created);
+      list.push(created);
       continue;
     }
 
-    if (op.action === 'modify' && op.after) {
+    if (op.action === 'modify' && op.after && isPlainObject(op.after)) {
       if (idx >= 0) {
         const existing = list[idx];
+        const safePatch: Record<string, unknown> = {};
+        for (const [k, v] of Object.entries(op.after)) {
+          if (allowed.has(k) && k !== '_meta' && k !== 'id' && !FORBIDDEN_KEYS.has(k) && !FORBIDDEN_EXEC_FIELDS.has(k)) {
+            safePatch[k] = structuredClone(v);
+          }
+        }
         list[idx] = {
           ...existing,
-          ...structuredClone(op.after),
+          ...safePatch,
           id: existing.id,
-          _meta: existing._meta || {
-            sourceFile: op.targetSourceFile || COLLECTION_TO_DEFAULT_FILE[op.collection],
-            sourceCommit: commitSha,
-            canonStatus: 'established',
-          },
+          // Always preserve existing canon provenance metadata on modify
+          _meta: existing._meta
+            ? structuredClone(existing._meta)
+            : {
+                sourceFile: op.targetSourceFile || COLLECTION_TO_DEFAULT_FILE[op.collection],
+                sourceCommit: commitSha,
+                canonStatus: 'established',
+              },
         };
       }
     }

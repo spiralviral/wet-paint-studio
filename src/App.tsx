@@ -37,6 +37,7 @@ import type {
 } from './types/studioCanon';
 import { loadWorkspace, makeId, saveWorkspace } from './lib/storage';
 import {
+  applyImportedBackupWithSafetySnapshot,
   createInitialCanonState,
   loadCanonStateFromDb,
   saveCanonStateToDb,
@@ -397,7 +398,16 @@ export default function App() {
               canonState={canonState}
               storageBackend={storageBackend}
               onRestoreBackup={handleRestoreBackup}
-              onImportFullBackup={(next) => setCanonState(next)}
+              onImportFullBackup={(next, archiveExportedAt) =>
+                setCanonState((prev) =>
+                  applyImportedBackupWithSafetySnapshot(
+                    prev,
+                    next,
+                    makeId('bk'),
+                    archiveExportedAt
+                  )
+                )
+              }
               onResetToBaseline={() => setCanonState(createInitialCanonState())}
             />
           )}

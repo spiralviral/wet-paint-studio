@@ -214,6 +214,7 @@ export interface StudioCanonState {
 export interface FullBackupArchive {
   archiveKind: 'wet_paint_studio_backup';
   schemaVersion: string;
+  repo: typeof PINNED_REPO_NAME;
   exportedAt: string;
   state: StudioCanonState;
 }

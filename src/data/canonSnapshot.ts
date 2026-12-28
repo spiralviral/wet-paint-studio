@@ -1,3 +1,4 @@
+import sourceHashesManifest from '../../public/canon/source-hashes.json' with { type: 'json' };
 import {
   PINNED_COMMIT_DATE,
   PINNED_COMMIT_SHA,
@@ -8,98 +9,22 @@ import {
   type SourceFileHash,
 } from '../types/studioCanon';
 
-export const PINNED_SOURCE_FILES: SourceFileHash[] = [
-  {
-    path: 'public/assets/aistudio/Wet_Paint_story_bible_3e81b42c.md',
-    sha256: '3e81b42c8e80',
-    byteLength: 27070,
-    domain: 'Story Bible',
-  },
-  {
-    path: 'src/types/game.ts',
-    sha256: '28944c8732e5',
-    byteLength: 11857,
-    domain: 'Type Contracts',
-  },
-  {
-    path: 'src/data/rules.ts',
-    sha256: '8166c39e3665',
-    byteLength: 3050,
-    domain: 'Rules & Mechanics',
-  },
-  {
-    path: 'src/data/itemsAndScars.ts',
-    sha256: 'd6078d9cba41',
-    byteLength: 4817,
-    domain: 'Ten Pockets & Scars',
-  },
-  {
-    path: 'src/data/relics.ts',
-    sha256: '43f8b155e693',
-    byteLength: 1907,
-    domain: 'Relics',
-  },
-  {
-    path: 'src/data/canvases.ts',
-    sha256: '7915bdeaf491',
-    byteLength: 4222,
-    domain: 'Canvases',
-  },
-  {
-    path: 'src/data/rumours.ts',
-    sha256: 'e43c093ba2b2',
-    byteLength: 3480,
-    domain: 'Rumours',
-  },
-  {
-    path: 'src/data/thirtiethName.ts',
-    sha256: 'e524c15d3851',
-    byteLength: 2032,
-    domain: 'Thirtieth Name Clues',
-  },
-  {
-    path: 'src/data/companions.ts',
-    sha256: 'a47419767ed7',
-    byteLength: 12612,
-    domain: 'Companions',
-  },
-  {
-    path: 'src/data/cityTime.ts',
-    sha256: '0e9b559c7667',
-    byteLength: 6065,
-    domain: 'City Time & Locations',
-  },
-  {
-    path: 'src/data/encountersData.ts',
-    sha256: '27e452bb042f',
-    byteLength: 8233,
-    domain: 'Encounters',
-  },
-  {
-    path: 'src/data/endings.ts',
-    sha256: '993f14219ffe',
-    byteLength: 4896,
-    domain: 'Endings',
-  },
-  {
-    path: 'src/data/replayModes.ts',
-    sha256: 'f47c196cbf51',
-    byteLength: 3714,
-    domain: 'Replay Modes',
-  },
-  {
-    path: 'src/data/characters.ts',
-    sha256: '8fca8976e562',
-    byteLength: 3177,
-    domain: 'Characters',
-  },
-  {
-    path: 'src/data/story.ts',
-    sha256: '0f814c85428b',
-    byteLength: 10726,
-    domain: 'Chapters & Scenes',
-  },
-];
+/**
+ * Single authoritative source manifest loaded from `public/canon/source-hashes.json`.
+ * Contains full 64-character lowercase hex SHA-256 digests for all 15 pinned files.
+ */
+export const PINNED_SOURCE_MANIFEST = sourceHashesManifest;
+
+export const PINNED_SOURCE_FILES: SourceFileHash[] = sourceHashesManifest.files.map((file) => ({
+  path: file.path,
+  sha256: file.sha256,
+  byteLength: file.byteLength,
+  domain: file.domain,
+}));
+
+export function getPinnedFileHash(filePath: string): string | undefined {
+  return PINNED_SOURCE_FILES.find((f) => f.path === filePath)?.sha256;
+}
 
 const meta = (sourceFile: string, canonStatus: 'established' | 'provisional' = 'established') => ({
   sourceFile,

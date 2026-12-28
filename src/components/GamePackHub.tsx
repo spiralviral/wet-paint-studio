@@ -31,7 +31,11 @@ interface GamePackHubProps {
   ) => void;
 }
 
-const SAMPLE_CHANGE_SET = (commitSha: string, gameVersion: number) =>
+const SAMPLE_CHANGE_SET = (
+  commitSha: string,
+  gameVersion: number,
+  cityTimeSha256: string
+) =>
   JSON.stringify(
     {
       schemaVersion: '1.0.0',
@@ -40,7 +44,7 @@ const SAMPLE_CHANGE_SET = (commitSha: string, gameVersion: number) =>
       baseCommitSha: commitSha,
       baseGameVersion: gameVersion,
       baseFileHashes: {
-        'src/data/cityTime.ts': '0e9b559c7667',
+        'src/data/cityTime.ts': cityTimeSha256,
       },
       author: 'ChatGPT',
       summary: 'Sample proposal refining Tank Bunder shortRole copy (safe test)',
@@ -94,9 +98,10 @@ export const GamePackHub: React.FC<GamePackHubProps> = ({
       rawImport,
       canonState.canon,
       canonState.sourceFiles,
-      canonState.baseCommitSha
+      canonState.baseCommitSha,
+      canonState.gameVersion
     );
-  }, [rawImport, canonState.canon, canonState.sourceFiles, canonState.baseCommitSha]);
+  }, [rawImport, canonState.canon, canonState.sourceFiles, canonState.baseCommitSha, canonState.gameVersion]);
 
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -315,7 +320,12 @@ export const GamePackHub: React.FC<GamePackHubProps> = ({
               <div className="flex items-center gap-2">
                 <button
                   onClick={() => {
-                    setRawImport(SAMPLE_CHANGE_SET(canonState.baseCommitSha, canonState.gameVersion));
+                    const cityHash =
+                      canonState.sourceFiles.find((f) => f.path === 'src/data/cityTime.ts')?.sha256 ||
+                      '';
+                    setRawImport(
+                      SAMPLE_CHANGE_SET(canonState.baseCommitSha, canonState.gameVersion, cityHash)
+                    );
                     setAcceptedMap({});
                     setAckStale(false);
                   }}

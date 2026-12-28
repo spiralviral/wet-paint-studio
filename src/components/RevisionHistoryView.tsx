@@ -8,7 +8,7 @@ interface RevisionHistoryViewProps {
   canonState: StudioCanonState;
   storageBackend: 'indexeddb' | 'localstorage';
   onRestoreBackup: (backup: BackupRecord) => void;
-  onImportFullBackup: (next: StudioCanonState) => void;
+  onImportFullBackup: (next: StudioCanonState, archiveExportedAt?: string) => void;
   onResetToBaseline: () => void;
 }
 
@@ -30,8 +30,10 @@ export const RevisionHistoryView: React.FC<RevisionHistoryViewProps> = ({
       if (error || !archive) {
         setMsg({ text: error || 'Invalid backup file.', isError: true });
       } else {
-        onImportFullBackup(archive.state);
-        setMsg({ text: `Restored backup archive from ${archive.exportedAt.slice(0, 19)}.` });
+        onImportFullBackup(archive.state, archive.exportedAt);
+        setMsg({
+          text: `Restored backup archive from ${archive.exportedAt.slice(0, 19)}. Safety snapshot saved in Automatic Snapshots.`,
+        });
       }
       setTimeout(() => setMsg(null), 4000);
     };

@@ -106,11 +106,11 @@ export const CanonBrowser: React.FC<CanonBrowserProps> = ({ canonState }) => {
               id: {rec.id} · {status === 'established' ? 'Established canon' : 'Provisional'}
             </div>
           </div>
-          <div className="text-right text-[11px] font-mono-tabular text-graphite">
+          <div className="text-right text-[11px] font-mono-tabular text-graphite max-w-full sm:max-w-[360px]">
             <div>{srcFile}</div>
-            <div>
-              commit {(meta?.sourceCommit || PINNED_COMMIT_SHA).slice(0, 8)}
-              {sha ? ` · sha ${sha}` : ''}
+            <div className="break-all">
+              commit {(meta?.sourceCommit || PINNED_COMMIT_SHA).slice(0, 12)}
+              {sha ? ` · sha256:${sha}` : ''}
             </div>
           </div>
         </div>
@@ -202,8 +202,8 @@ export const CanonBrowser: React.FC<CanonBrowserProps> = ({ canonState }) => {
                   <FileText className="w-4 h-4 text-cobalt" />
                   Wet_Paint_story_bible_3e81b42c.md
                 </div>
-                <span className="text-[11px] font-mono-tabular text-graphite">
-                  27,070 bytes · sha256:3e81b42c8e80 · Read-only companion
+                <span className="text-[11px] font-mono-tabular text-graphite break-all">
+                  27,070 bytes · sha256:{hashMap.get('public/assets/aistudio/Wet_Paint_story_bible_3e81b42c.md') || 'unknown'} · Read-only companion
                 </span>
               </div>
               {bibleLoading ? (
@@ -218,6 +218,9 @@ export const CanonBrowser: React.FC<CanonBrowserProps> = ({ canonState }) => {
 
           {tab === 'chapters' && (
             <div className="space-y-4">
+              <div className="rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-950 leading-relaxed">
+                <strong>Scope Note (Phase 1.1 Boundary):</strong> The 5 records below are <strong>chapter summaries</strong> from the Story Bible only. They do not represent the complete playable story-node graph, which lives across <code className="font-mono-tabular">src/data/story.ts</code>, <code className="font-mono-tabular">src/data/chapter1Extended.ts</code>, and <code className="font-mono-tabular">src/data/chapters2to5.ts</code>. Do not use chapter summary edits to modify playable scene lines or choices. Full <code className="font-mono-tabular">StoryNode</code> authoring is proposed for Phase 2.
+              </div>
               <h2 className="font-display text-xl font-semibold text-ink">
                 Five Chapters & Five Lies ({canon.chapters.length})
               </h2>
