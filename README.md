@@ -54,7 +54,7 @@ The playable-story bundle is reference material, not an importable mutation form
 Imports accept structured `ProposedChangeSet` JSON only. Validation includes repository/version/commit/hash checks, destination-path and field allowlists, ID checks, duplicate-add rejection, provenance protection, mechanical range checks, and canon guardrails. Each operation must be explicitly selected before it can be applied.
 
 ### Backups & revision history
-Studio persists locally using IndexedDB with a localStorage fallback. Change sets create automatic pre-apply snapshots. Full backup archives are validated and receive a pre-import safety snapshot. Cross-commit restores are rejected.
+Studio persists locally using IndexedDB with a localStorage fallback. Change sets create automatic pre-apply snapshots. Full backup archives are validated against the exact pinned commit, game version, and complete 28-file source manifest, and receive a pre-import safety snapshot. Cross-commit or source-manifest-mismatch restores are rejected.
 
 A workspace saved against an older game pin is detected and blocked from Canon Browser and Game Pack operations. Export its full backup before using **Reset to Pin**; reset preserves the old canon and drafts as a backup, but that old snapshot cannot be restored over the new source pin.
 
