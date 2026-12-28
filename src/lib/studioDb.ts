@@ -61,19 +61,18 @@ function normalizeLoadedSourceFiles(state: StudioCanonState): StudioCanonState {
   };
 }
 
-export function hasCurrentPinnedSourceManifest(sourceFiles: SourceFileHash[]): boolean {
-  return (
-    sourceFiles.length === PINNED_SOURCE_FILES.length &&
-    sourceFiles.every((file, index) => {
-      const expected = PINNED_SOURCE_FILES[index];
-      return (
-        file.path === expected.path &&
-        file.sha256 === expected.sha256 &&
-        file.byteLength === expected.byteLength &&
-        file.domain === expected.domain
-      );
-    })
-  );
+export function hasCurrentPinnedSourceManifest(sourceFiles: unknown): boolean {
+  if (!Array.isArray(sourceFiles) || sourceFiles.length !== PINNED_SOURCE_FILES.length) return false;
+  return sourceFiles.every((value, index) => {
+    if (!isPlainObject(value)) return false;
+    const expected = PINNED_SOURCE_FILES[index];
+    return (
+      value.path === expected.path &&
+      value.sha256 === expected.sha256 &&
+      value.byteLength === expected.byteLength &&
+      value.domain === expected.domain
+    );
+  });
 }
 
 export function createInitialCanonState(): StudioCanonState {
