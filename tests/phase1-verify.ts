@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { createHash } from 'node:crypto';
 import { createPinnedCanonSnapshot, getPinnedFileHash, PINNED_SOURCE_FILES } from '../src/data/canonSnapshot.ts';
 import {
   applyAcceptedOperations,
@@ -102,6 +103,12 @@ test('Playable story source bundle contains chapter and ending sources at the pi
   assert.ok(storyBundle.files.some((file) => file.path === 'src/data/chapter5Nodes.ts'));
   assert.ok(storyBundle.files.some((file) => file.path === 'src/data/endingNodes.ts'));
   assert.ok(storyBundle.files.every((file) => file.content.length > 0));
+  for (const file of storyBundle.files) {
+    const source = rawManifest.files.find((entry) => entry.path === file.path);
+    assert.ok(source, `Missing manifest entry for ${file.path}`);
+    assert.equal(createHash('sha256').update(file.content, 'utf8').digest('hex'), source.sha256);
+    assert.equal(Buffer.byteLength(file.content, 'utf8'), source.byteLength);
+  }
 });
 
 // 2. Game Pack export & ChatGPT prompt emit full 64-char hashes
