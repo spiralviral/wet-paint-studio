@@ -198,6 +198,8 @@ export interface BackupRecord {
   createdAt: string;
   reason: string;
   commitSha: string;
+  gameVersion: number;
+  sourceFiles: SourceFileHash[];
   canon: GamePackCanon;
   studioDrafts: GamePack['studioDrafts'];
 }
