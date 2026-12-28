@@ -120,6 +120,7 @@ export const GamePackHub: React.FC<GamePackHubProps> = ({
 
   const downloadAssetFile = async (publicPath: string, filename: string, mime: string) => {
     const res = await fetch(publicPath);
+    if (!res.ok) throw new Error(`Could not export ${filename}: HTTP ${res.status}`);
     const txt = await res.text();
     downloadTextFile(filename, txt, mime);
   };
@@ -136,7 +137,7 @@ export const GamePackHub: React.FC<GamePackHubProps> = ({
 
   const isOpAccepted = (opId: string, valid: boolean, guardrailBlocked: boolean) => {
     if (opId in acceptedMap) return acceptedMap[opId];
-    return valid && !guardrailBlocked;
+    return false;
   };
 
   const selectedOps = useMemo(() => {
@@ -207,7 +208,7 @@ export const GamePackHub: React.FC<GamePackHubProps> = ({
           <div className="lg:col-span-5 rounded-lg border border-hairline bg-surface p-5 space-y-4">
             <h2 className="font-display text-xl font-semibold text-ink">Export Bundle Files</h2>
             <p className="text-xs text-graphite leading-relaxed">
-              Attach these files to ChatGPT. Structured JSON is the sole source for imports; the Story Bible Markdown is a read-only companion.
+              Attach the structured Game Pack and all read-only canon references to ChatGPT. Only the Game Pack / ChangeSet schema is importable; Story Bible, WORLD_CANON, and playable source bundle are references, never mutation patches.
             </p>
             <div className="space-y-2">
               <button
@@ -239,6 +240,30 @@ export const GamePackHub: React.FC<GamePackHubProps> = ({
                 <span className="inline-flex items-center gap-2">
                   <FileText className="w-4 h-4" />
                   Wet_Paint_story_bible_3e81b42c.md
+                </span>
+                <Download className="w-3.5 h-3.5" />
+              </button>
+              <button
+                onClick={() =>
+                  downloadAssetFile('/canon/WORLD_CANON.md', 'WORLD_CANON.md', 'text/markdown')
+                }
+                className="w-full flex items-center justify-between px-3.5 py-2.5 text-xs font-medium bg-canvas border border-hairline rounded-md hover:bg-well text-ink"
+              >
+                <span className="inline-flex items-center gap-2">
+                  <FileText className="w-4 h-4" />
+                  WORLD_CANON.md (read-only rules)
+                </span>
+                <Download className="w-3.5 h-3.5" />
+              </button>
+              <button
+                onClick={() =>
+                  downloadAssetFile('/canon/playable-story-source.json', 'wet-paint-playable-story-source.json', 'application/json')
+                }
+                className="w-full flex items-center justify-between px-3.5 py-2.5 text-xs font-medium bg-canvas border border-hairline rounded-md hover:bg-well text-ink"
+              >
+                <span className="inline-flex items-center gap-2">
+                  <FileJson className="w-4 h-4" />
+                  playable-story-source.json (read-only)
                 </span>
                 <Download className="w-3.5 h-3.5" />
               </button>
