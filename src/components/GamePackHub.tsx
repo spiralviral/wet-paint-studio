@@ -257,6 +257,30 @@ export const GamePackHub: React.FC<GamePackHubProps> = ({
               </button>
               <button
                 onClick={() =>
+                  downloadAssetFile('/canon/PHASE0_ASSET_MANIFEST.md', 'PHASE0_ASSET_MANIFEST.md', 'text/markdown')
+                }
+                className="w-full flex items-center justify-between px-3.5 py-2.5 text-xs font-medium bg-canvas border border-hairline rounded-md hover:bg-well text-ink"
+              >
+                <span className="inline-flex items-center gap-2">
+                  <FileText className="w-4 h-4" />
+                  PHASE0_ASSET_MANIFEST.md
+                </span>
+                <Download className="w-3.5 h-3.5" />
+              </button>
+              <button
+                onClick={() =>
+                  downloadAssetFile('/canon/PHASE0_INTEGRATION_CONTRACT.md', 'PHASE0_INTEGRATION_CONTRACT.md', 'text/markdown')
+                }
+                className="w-full flex items-center justify-between px-3.5 py-2.5 text-xs font-medium bg-canvas border border-hairline rounded-md hover:bg-well text-ink"
+              >
+                <span className="inline-flex items-center gap-2">
+                  <FileText className="w-4 h-4" />
+                  PHASE0_INTEGRATION_CONTRACT.md
+                </span>
+                <Download className="w-3.5 h-3.5" />
+              </button>
+              <button
+                onClick={() =>
                   downloadAssetFile('/canon/playable-story-source.json', 'wet-paint-playable-story-source.json', 'application/json')
                 }
                 className="w-full flex items-center justify-between px-3.5 py-2.5 text-xs font-medium bg-canvas border border-hairline rounded-md hover:bg-well text-ink"
