@@ -1,5 +1,6 @@
 export const GAME_PACK_SCHEMA_VERSION = '1.0.0' as const;
 export const PINNED_REPO_NAME = 'spiralviral/WET-PAINT' as const;
+export const PINNED_SOURCE_BRANCH = 'work/gpt-visual-audio' as const;
 export const PINNED_COMMIT_SHA = '2ee01cd31d761134db39d4f8653f1a9519feb72d' as const;
 export const PINNED_COMMIT_DATE = '2026-12-28T20:36:59Z' as const;
 export const PINNED_COMMIT_MESSAGE = 'Add dramatic combat encounter design standard' as const;
@@ -55,8 +56,10 @@ export interface CanonManifestCounts {
 export interface CanonManifest {
   schemaVersion: string;
   repo: typeof PINNED_REPO_NAME;
+  sourceBranch: string;
   sourceCommitSha: string;
   sourceCommitDate: string;
+  sourceCommitMessage: string;
   gameVersion: number;
   exportedAt: string;
   files: SourceFileHash[];
