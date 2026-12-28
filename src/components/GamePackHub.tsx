@@ -135,7 +135,7 @@ export const GamePackHub: React.FC<GamePackHubProps> = ({
     setTimeout(() => setCopiedPrompt(false), 1800);
   };
 
-  const isOpAccepted = (opId: string, valid: boolean, guardrailBlocked: boolean) => {
+  const isOpAccepted = (opId: string) => {
     if (opId in acceptedMap) return acceptedMap[opId];
     return false;
   };
@@ -143,7 +143,7 @@ export const GamePackHub: React.FC<GamePackHubProps> = ({
   const selectedOps = useMemo(() => {
     if (!analysis || !analysis.parseOk) return [];
     return analysis.operations
-      .filter((r) => r.valid && isOpAccepted(r.op.opId, r.valid, r.guardrailBlocked))
+      .filter((r) => r.valid && isOpAccepted(r.op.opId))
       .map((r) => r.op);
   }, [analysis, acceptedMap]);
 
@@ -455,7 +455,7 @@ export const GamePackHub: React.FC<GamePackHubProps> = ({
 
               {/* Operation Diff Cards */}
               {analysis.operations.map((rev) => {
-                const checked = isOpAccepted(rev.op.opId, rev.valid, rev.guardrailBlocked);
+                const checked = isOpAccepted(rev.op.opId);
                 return (
                   <div
                     key={rev.op.opId}
