@@ -183,7 +183,7 @@ export const COLLECTION_ALLOWED_FIELDS: Record<CanonCollectionKey, readonly stri
     'moveRange',
     'coverBonus',
   ],
-  endings: ['id', 'order', 'title', 'needs', 'lastImage'],
+  endings: ['id', 'order', 'title', 'needs', 'lastImage', 'note'],
   replayModes: ['id', 'label', 'shortRule', 'detail'],
 };
 
