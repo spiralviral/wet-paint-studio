@@ -1,41 +1,76 @@
 # Wet Paint Studio — Implementation Roadmap
 
-## Milestone Status
+## Milestone status
 
 | Phase | Status | Summary |
 | :--- | :--- | :--- |
-| **Phase 1** | Complete | Pinned read-only `spiralviral/WET-PAINT` snapshot (`6e6939d96ad472bacea271a410ad1911a017be3b`, Game v2), 12-category Canon Browser, AI Game Pack export/import, side-by-side diffs, IndexedDB persistence with automatic pre-apply backups and revision history, frozen v1 creative previews. |
-| **Phase 1.1** | Complete | **Game Pack Integrity & Handoff Hardening:** single authoritative full 64-character SHA-256 manifest (`public/canon/source-hashes.json`), strict header/repo/gameVersion/commit/hash validation, collection-specific `targetSourceFile` allowlists, per-collection field allowlists, duplicate `add` rejection, `_meta` provenance preservation, hardened backup restoration with pre-import safety snapshots, story-node boundary documentation, dependency cleanup, `README.md`, and expanded reproducible verification (`npm test`). |
-| **Phase 2** | Proposed (Not Started) | Re-pin read-only snapshot to include `src/data/chapter1Extended.ts` and `src/data/chapters2to5.ts`; build read/write authoring for playable `StoryNode`, `StoryLine`, `StoryChoice`, and `ChoiceEffect` graphs with flag and ending-reachability validation. |
-| **Phase 3** | Deferred | Connect Map Studio and Encounter Builder directly to real WET-PAINT canon data (grid encounters, card duels, Kajal Bunder locations). |
-| **Future / Optional** | Frozen Previews | Dice Lab, Rulebook Press, Wiki Graph, 3D Miniature (`three` kept solely for this frozen preview), Pixel Card, Name Forge. |
+| **Phase 1** | Complete | Local-first Studio shell, Canon Browser, manual Game Pack exchange, IndexedDB workspace and isolated v1 creative previews. |
+| **Phase 1.1** | Complete | Full SHA-256 manifest structure, strict import validation, destination and field allowlists, provenance preservation, backup import hardening, and reproducible verification suite. |
+| **Phase 1.2** | Implemented · verification pending | Re-pinned to active WET-PAINT commit `2ee01cd31d761134db39d4f8653f1a9519feb72d`; refreshed Story Bible and WORLD_CANON; rebuilt the structured canon snapshot; added a 28-file source manifest and read-only playable-story source bundle; aligned story contracts; made operation approval opt-in; blocked stale workspace exchange and cross-commit backup restores; preserved old data during reset. |
+| **Phase 2** | Proposed · not started | Parse and index the playable StoryNode graph from the pinned source bundle; design a scene/choice editor with flag validation and ending reachability checks. |
+| **Phase 3** | Deferred | Rebuild Map Studio and Encounter Builder around actual WET-PAINT encounter and location data, then define runtime-ready exports and acceptance checks. |
+| **Future / optional** | Frozen previews | Dice Lab, Rulebook Press, Wiki Graph, 3D Miniature, Pixel Card, Name Forge. |
 
-## Proposed Phase 2 Story Architecture (Reference Only)
+## Phase 1.2 source pin
 
-Phase 1.1 documents the contract shape in `src/types/storyProposal.ts` without implementing any scene editor UI:
+- Repository: `spiralviral/WET-PAINT`
+- Branch: `work/gpt-visual-audio`
+- Commit: `2ee01cd31d761134db39d4f8653f1a9519feb72d`
+- Game version: `2`
+- Manifest: `public/canon/source-hashes.json` (28 entries, full SHA-256 digests).
+
+The manifest covers Story Bible 3.3, WORLD_CANON, Phase 0 visual/integration contracts, game types, current mechanic and canon data sources, chapter graph modules, betrayal/reaction sources, ending nodes, and alignment/journal data.
+
+`public/canon/playable-story-source.json` carries nine source files as a read-only, commit-pinned reference bundle for ChatGPT. It does not execute inside Studio, feed the legacy preview tools, or create a scene editor.
+
+## Manual production exchange
 
 ```text
-spiralviral/WET-PAINT (Read-Only Source Files)
-├── src/data/story.ts               (indexed in Phase 1 manifest)
-├── src/data/chapter1Extended.ts    (to be indexed in Phase 2 re-pin)
-└── src/data/chapters2to5.ts        (to be indexed in Phase 2 re-pin)
-                │
-                ▼
-ProposedStoryNode
-├── id, chapter, title, location, timeOfDay, clockLabel, art
-├── lines: ProposedStoryLine[]
-│   └── id, kind ('caption'|'narration'|'dialogue'|'message'), speaker?, text
-├── choices: ProposedStoryChoice[]
-│   ├── id, label, detail, dangerNote, effectSummary
-│   ├── nextNodeId?, startCombat?, requiresFlag?, hideIfFlag?
-│   ├── isInspect?, inspectText?, setFlagOnInspect?, addItemOnInspect?
-│   └── effects?: ProposedChoiceEffect
-│       └── traits?, trust?, debt?, witnesses?, composure?, flags?, addItem?, removeItemId?
-└── _meta?: { sourceFile, sourceCommit, canonStatus }
+WET-PAINT active branch (read-only)
+        |
+        +--> Story Bible 3.3 + WORLD_CANON
+        |
+        +--> 28-file SHA-256 source manifest
+        |
+        +--> 9-file playable story source bundle
+        |
+        v
+Wet Paint Studio Game Pack
+        |
+        v
+ChatGPT proposal JSON
+        |
+        v
+Studio validation + side-by-side diff
+        |
+        v
+Human explicitly selects approved operations
+        |
+        v
+Backup + reviewed destination-mapped report
+        |
+        v
+Manual application on a separate WET-PAINT branch
 ```
 
-## Boundaries
+## Safety rules
 
-- `spiralviral/WET-PAINT` remains strictly read-only from this workbench.
-- Wet Paint Studio never pushes directly to `main`; reviewed outputs are applied manually on a separate branch.
-- Zero AI provider SDKs, API keys, or backend servers are required for the core Studio workflow.
+- WET-PAINT remains strictly read-only from Studio.
+- Game Pack operations start unchecked and require explicit selection.
+- Imports must match the exact pinned commit and game version; hash mismatches are shown as stale.
+- Full backup restores must match the exact pinned game commit and version.
+- Old local workspaces cannot use the Canon Browser or Game Pack exchange. Export a full backup before **Reset to Pin**; the reset retains the old canon and drafts in a stale, export-only snapshot.
+- Studio never pushes directly to game `main`, and it does not merge branches.
+- No provider SDK, API key, server backend, cloud persistence, or runtime network dependency is required.
+
+## Remaining verification gate
+
+The Phase 1.2 source changes are committed to `work/gpt-phase1-2-canon-sync`. The following must pass before the milestone is called verified:
+
+```bash
+npm test
+npm run lint
+npm run build
+```
+
+No test, typecheck, production build, or browser QA has yet been executed against this branch in this session.
