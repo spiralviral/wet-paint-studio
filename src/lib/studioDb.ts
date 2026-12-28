@@ -5,6 +5,7 @@ import {
   PINNED_REPO_NAME,
   type BackupRecord,
   type FullBackupArchive,
+  type SourceFileHash,
   type StudioCanonState,
 } from '../types/studioCanon';
 import { createPinnedCanonSnapshot, PINNED_SOURCE_FILES } from '../data/canonSnapshot';
@@ -58,6 +59,21 @@ function normalizeLoadedSourceFiles(state: StudioCanonState): StudioCanonState {
     ...state,
     sourceFiles: PINNED_SOURCE_FILES.map((f) => ({ ...f })),
   };
+}
+
+export function hasCurrentPinnedSourceManifest(sourceFiles: SourceFileHash[]): boolean {
+  return (
+    sourceFiles.length === PINNED_SOURCE_FILES.length &&
+    sourceFiles.every((file, index) => {
+      const expected = PINNED_SOURCE_FILES[index];
+      return (
+        file.path === expected.path &&
+        file.sha256 === expected.sha256 &&
+        file.byteLength === expected.byteLength &&
+        file.domain === expected.domain
+      );
+    })
+  );
 }
 
 export function createInitialCanonState(): StudioCanonState {
@@ -199,7 +215,7 @@ export function parseBackupArchive(raw: string): {
       };
     }
 
-    if (parsed.repo !== undefined && parsed.repo !== PINNED_REPO_NAME) {
+    if (parsed.repo !== PINNED_REPO_NAME) {
       return {
         archive: null,
         error: `Backup repository mismatch: expected "${PINNED_REPO_NAME}", got "${String(parsed.repo)}".`,
@@ -283,6 +299,13 @@ export function parseBackupArchive(raw: string): {
     }
 
     const normalizedState = normalizeLoadedSourceFiles(st as unknown as StudioCanonState);
+    if (!hasCurrentPinnedSourceManifest(normalizedState.sourceFiles)) {
+      return {
+        archive: null,
+        error: 'Backup source file manifest does not match the exact pinned 28-file source snapshot.',
+      };
+    }
+
     const archive: FullBackupArchive = {
       archiveKind: 'wet_paint_studio_backup',
       schemaVersion: String(parsed.schemaVersion),
