@@ -83,7 +83,7 @@ const DEFERRED_NAV: { id: StudioToolId; label: string; icon: React.FC<{ classNam
 const ROUTE_TITLES: Record<string, string> = {
   overview: 'Overview',
   canon: 'Canon Browser',
-  gamepack: 'AI Game Pack',
+  gamepack: 'Game Pack',
   revisions: 'Revision History',
   maps: 'Map Studio (Preview)',
   encounters: 'Encounters (Preview)',
