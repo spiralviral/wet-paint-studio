@@ -58,7 +58,7 @@ Manual application on a separate WET-PAINT branch
 - WET-PAINT remains strictly read-only from Studio.
 - Game Pack operations start unchecked and require explicit selection.
 - Imports must match the exact pinned commit and game version; hash mismatches are shown as stale.
-- Full backup restores must match the exact pinned game commit and version.
+- Full backup restores must match the exact pinned game commit, game version, and all 28 source-file hashes.
 - Old local workspaces cannot use the Canon Browser or Game Pack exchange. Export a full backup before **Reset to Pin**; the reset retains the old canon and drafts in a stale, export-only snapshot.
 - Studio never pushes directly to game `main`, and it does not merge branches.
 - No provider SDK, API key, server backend, cloud persistence, or runtime network dependency is required.
