@@ -364,7 +364,7 @@ I have attached the exported Game Pack from **Wet Paint Studio**:
 - \`Wet_Paint_story_bible_3e81b42c.md\` (exact read-only Story Bible — never treat Markdown as a mutation patch)
 - \`WORLD_CANON.md\` (governing world, naming, and setting rules; read-only)
 - \`playable-story-source.json\` (read-only, commit-pinned TypeScript source for playable chapters and endings; never import this as a mutation patch)
-- \`manifest.json\` (pinned branch, commit \`${manifest.sourceCommitSha}\`, and full SHA-256 hashes)
+- \`manifest.json\` (pinned branch \`${manifest.sourceBranch}\`, commit \`${manifest.sourceCommitSha}\`, and full SHA-256 hashes)
 - \`contracts.d.ts\` (TypeScript contracts from the same game commit)
 
 ## Hard Rules (Must Follow)
