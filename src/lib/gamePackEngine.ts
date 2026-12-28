@@ -1,9 +1,11 @@
 import {
   GAME_PACK_SCHEMA_VERSION,
   PINNED_COMMIT_DATE,
+  PINNED_COMMIT_MESSAGE,
   PINNED_COMMIT_SHA,
   PINNED_GAME_VERSION,
   PINNED_REPO_NAME,
+  PINNED_SOURCE_BRANCH,
   type CanonCollectionKey,
   type CanonManifest,
   type CanonRecord,
@@ -301,8 +303,10 @@ export function buildManifest(
   return {
     schemaVersion: GAME_PACK_SCHEMA_VERSION,
     repo: PINNED_REPO_NAME,
+    sourceBranch: PINNED_SOURCE_BRANCH,
     sourceCommitSha: baseCommitSha,
     sourceCommitDate: PINNED_COMMIT_DATE,
+    sourceCommitMessage: PINNED_COMMIT_MESSAGE,
     gameVersion,
     exportedAt: new Date().toISOString(),
     files: sourceFiles,
