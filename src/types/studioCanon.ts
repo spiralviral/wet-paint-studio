@@ -1,9 +1,8 @@
 export const GAME_PACK_SCHEMA_VERSION = '1.0.0' as const;
 export const PINNED_REPO_NAME = 'spiralviral/WET-PAINT' as const;
-export const PINNED_COMMIT_SHA = '6e6939d96ad472bacea271a410ad1911a017be3b' as const;
-export const PINNED_COMMIT_DATE = '2026-12-28T19:07:38Z' as const;
-export const PINNED_COMMIT_MESSAGE =
-  'revert: remove Phase 1 changes pushed from stale AI Studio baseline' as const;
+export const PINNED_COMMIT_SHA = '2ee01cd31d761134db39d4f8653f1a9519feb72d' as const;
+export const PINNED_COMMIT_DATE = '2026-12-28T20:36:59Z' as const;
+export const PINNED_COMMIT_MESSAGE = 'Add dramatic combat encounter design standard' as const;
 export const PINNED_GAME_VERSION = 2 as const;
 
 export type CanonStatus = 'established' | 'provisional' | 'studio_only';
