@@ -1,98 +1,180 @@
 {
   "repo": "spiralviral/WET-PAINT",
-  "commitSha": "6e6939d96ad472bacea271a410ad1911a017be3b",
+  "sourceBranch": "work/gpt-visual-audio",
+  "commitSha": "2ee01cd31d761134db39d4f8653f1a9519feb72d",
+  "commitDate": "2026-12-28T20:36:59Z",
+  "commitMessage": "Add dramatic combat encounter design standard",
   "gameVersion": 2,
-  "fetchedAt": "2026-12-28T20:33:08.396Z",
+  "manifestVersion": "1.2.0",
+  "fetchedAt": "2026-12-29T00:00:00+05:30",
   "files": [
     {
       "path": "public/assets/aistudio/Wet_Paint_story_bible_3e81b42c.md",
-      "sha256": "3e81b42c8e807d4239a1b701258dea10746ec3ecddf38aff6ea457fac917d232",
-      "byteLength": 27070,
-      "domain": "Story Bible"
+      "sha256": "4e01b99d6f7b39132c4e0fb58bcac95e4b6b57c2fe46d61bf7f28ce84f9ed4e6",
+      "byteLength": 32736,
+      "domain": "Story Bible 3.3"
+    },
+    {
+      "path": "docs/WORLD_CANON.md",
+      "sha256": "b1d54330cda896b6713aab51d3ca9add378410754b4882448c0dc73ea57ce437",
+      "byteLength": 11037,
+      "domain": "World Canon"
+    },
+    {
+      "path": "docs/PHASE0_ASSET_MANIFEST.md",
+      "sha256": "b2aa700c69265b370456b5cbe75f1388010c61a312e41a9bfabc6d60abe9b44b",
+      "byteLength": 12683,
+      "domain": "Visual Asset Inventory"
+    },
+    {
+      "path": "docs/PHASE0_INTEGRATION_CONTRACT.md",
+      "sha256": "e4c69a3b831baf8d414cd5b4a7d088ea76fb2321a82ad4041b08d47b208ce6f3",
+      "byteLength": 14862,
+      "domain": "Production Integration Contract"
     },
     {
       "path": "src/types/game.ts",
-      "sha256": "28944c8732e5bbbbf7cf4e7916a2e36b7e0b0bc15f98795f83dcb056a3dcb846",
-      "byteLength": 11857,
-      "domain": "Type Contracts"
+      "sha256": "c511b40b8d7612589a3f099e2ccec93a27dad9d3181e9587deb27818a83b0d02",
+      "byteLength": 11922,
+      "domain": "Game Type Contracts"
     },
     {
       "path": "src/data/rules.ts",
-      "sha256": "8166c39e36656867e69aa436733b4c2391530f7c53a64e8990737457ea2b6d0d",
-      "byteLength": 3050,
-      "domain": "Rules & Mechanics"
+      "sha256": "c3ba0194c32deb50ce8a7a80b3a2146bc96a52b479845a680221d04c36c83cbf",
+      "byteLength": 3159,
+      "domain": "Core Rules"
     },
     {
       "path": "src/data/itemsAndScars.ts",
-      "sha256": "d6078d9cba4111391269a97d43d2834485361b63518aadb422d84773190519b7",
-      "byteLength": 4817,
+      "sha256": "f97b9b8fedb19a7c496c9e11e5b1c0e7e3e5c5532f2b1e50a1bcba1f5a11c241",
+      "byteLength": 4856,
       "domain": "Ten Pockets & Scars"
     },
     {
       "path": "src/data/relics.ts",
-      "sha256": "43f8b155e69399c36f7662f45d51050884f16d5e6fb234fce21234aa913ce07f",
-      "byteLength": 1907,
+      "sha256": "e903252a4068ec0dee977fb43ebb07b1497771b0a95329436f5a0bae17677cb4",
+      "byteLength": 1932,
       "domain": "Relics"
     },
     {
       "path": "src/data/canvases.ts",
-      "sha256": "7915bdeaf49149aea91a5e06d035f81fcf35ceee4821ce347dad3bbed7c2cf22",
-      "byteLength": 4222,
+      "sha256": "d84c8cbdc0c9477604088843616cea4e684a6a6f6c445341ee989c63be088d33",
+      "byteLength": 4224,
       "domain": "Canvases"
     },
     {
       "path": "src/data/rumours.ts",
-      "sha256": "e43c093ba2b20422f692ea3e51a8f86f72e002087ab77df5d2f7ff174c96a949",
-      "byteLength": 3480,
+      "sha256": "295db3ffa511d0266e3a3364b1b56cf9bb47ba88a7eb53d1c2b515e0adbb345c",
+      "byteLength": 3531,
       "domain": "Rumours"
     },
     {
       "path": "src/data/thirtiethName.ts",
-      "sha256": "e524c15d38519fd73102a334fd3bbaa4c324076220e7d8d38279c5cd05a5aa42",
-      "byteLength": 2032,
+      "sha256": "0c7806ebe8264ee8f0c87e78f448d9a64a3ac5c44f5b44470d89712ec7d5658b",
+      "byteLength": 2068,
       "domain": "Thirtieth Name Clues"
     },
     {
       "path": "src/data/companions.ts",
-      "sha256": "a47419767ed7777f2c0a599dd1cf0a369843c9a7f04bff129186fe7f37f0acd1",
-      "byteLength": 12612,
-      "domain": "Companions"
+      "sha256": "16bed7109785dedbe23592881029faa30b0ed2107019454432e6dbf6879d9730",
+      "byteLength": 12662,
+      "domain": "Companion Profiles & Orders"
     },
     {
       "path": "src/data/cityTime.ts",
-      "sha256": "0e9b559c76674b0673a1e24a4a2b20f938ccad8d68bedd8d41d43af011c536c1",
-      "byteLength": 6065,
+      "sha256": "a4618d1cad9b7865d9f78b42a1b302ed4418911c24b90a18157b662afd4fbc0e",
+      "byteLength": 6178,
       "domain": "City Time & Locations"
     },
     {
       "path": "src/data/encountersData.ts",
-      "sha256": "27e452bb042fe157594e39495dc47a13bfd032d216b765649886c19d6d422e01",
-      "byteLength": 8233,
-      "domain": "Encounters"
+      "sha256": "e0af6ecbfaf848a1209c3bf83af5ddda7fd530ca7da83938a0a049f1a2eda82d",
+      "byteLength": 8268,
+      "domain": "Encounter Definitions"
     },
     {
       "path": "src/data/endings.ts",
-      "sha256": "993f14219ffe1e117c424d13807b4a6650d48bdaa3bb6acfe33908eb44e7f305",
-      "byteLength": 4896,
-      "domain": "Endings"
+      "sha256": "27f8086e0de425d9eb68c5e8ca69814629ee38232b32f65f647e6d732bc897ed",
+      "byteLength": 4899,
+      "domain": "Endings & Ending Evaluation"
     },
     {
       "path": "src/data/replayModes.ts",
-      "sha256": "f47c196cbf5159133d7f3f61424febef4240c4c1b9472085fffbc9f400ebe40a",
-      "byteLength": 3714,
+      "sha256": "daf7bb579c8d935cb9c98fd5f3aa6f523143d402d4dad53192791055205d681b",
+      "byteLength": 3713,
       "domain": "Replay Modes"
     },
     {
       "path": "src/data/characters.ts",
-      "sha256": "8fca8976e562aca9e8afdeb2097f2c513acd951f8173b97214c3c9c5cdf8a6ab",
-      "byteLength": 3177,
-      "domain": "Characters"
+      "sha256": "61ae32ae402b3333cdf5c562d71426c9e5c23352a5dd67459da6b096d1862155",
+      "byteLength": 6770,
+      "domain": "Protagonist & Cast"
     },
     {
       "path": "src/data/story.ts",
-      "sha256": "0f814c85428b6088cf5b245ea30805b39ec15c3087e832d5f18953966f2ab55c",
-      "byteLength": 10726,
-      "domain": "Chapters & Scenes"
+      "sha256": "891160b2513281012a6cb9bad4062dff0362b80a4b1a7a3ca7312535651de56c",
+      "byteLength": 11189,
+      "domain": "Playable Story Graph · Opening"
+    },
+    {
+      "path": "src/data/chapter1Extended.ts",
+      "sha256": "4711cefe911fee501ab8d11f31cc816f9573c36ac3e3d7ce99b5533948d327e3",
+      "byteLength": 18170,
+      "domain": "Playable Story Graph · Chapter 1"
+    },
+    {
+      "path": "src/data/chapters2to5.ts",
+      "sha256": "5944cfaf264751572a43fb7c3eb51a686f97f4be620fb1ec5b6e41c7621ce6cb",
+      "byteLength": 538,
+      "domain": "Playable Story Graph · Aggregator"
+    },
+    {
+      "path": "src/data/chapter2Nodes.ts",
+      "sha256": "c1b90aea3585b541de02e78931696eeb837039f5c793253fceac955a7c7e4291",
+      "byteLength": 16081,
+      "domain": "Playable Story Graph · Chapter 2"
+    },
+    {
+      "path": "src/data/chapter3Nodes.ts",
+      "sha256": "ba6856224726af9bf0315c09cae538edb42242a997ec5cda0bca5a426d09c553",
+      "byteLength": 12395,
+      "domain": "Playable Story Graph · Chapter 3"
+    },
+    {
+      "path": "src/data/chapter4Nodes.ts",
+      "sha256": "13d95a481b06368c906f2417eaac320c0e14e737c480d50d83d09d42421e046e",
+      "byteLength": 16567,
+      "domain": "Playable Story Graph · Chapter 4"
+    },
+    {
+      "path": "src/data/chapter5Nodes.ts",
+      "sha256": "318c7dd629abe6d9c09fedf4cd0ecd4677411a76acb951209d3d89a69fe8c7d9",
+      "byteLength": 14818,
+      "domain": "Playable Story Graph · Chapter 5"
+    },
+    {
+      "path": "src/data/chapter5Betrayals.ts",
+      "sha256": "a8cd6cad718ef5260c826b5077806b0329726bd9867e7c65334d3c66887b12dd",
+      "byteLength": 5615,
+      "domain": "Playable Story Graph · Betrayal Variants"
+    },
+    {
+      "path": "src/data/chapterReactions.ts",
+      "sha256": "58d2e9492693057811f42cd19ddadb1d82463a8081d9e2d986a07fe7531d164b",
+      "byteLength": 3174,
+      "domain": "Playable Story Graph · Reactions"
+    },
+    {
+      "path": "src/data/endingNodes.ts",
+      "sha256": "b7f71fd51ef4ab118bc408d92251dbacbb1c254c69282d26f77adeac7d38468d",
+      "byteLength": 7655,
+      "domain": "Playable Story Graph · Ending Nodes"
+    },
+    {
+      "path": "src/data/alignmentAndJournal.ts",
+      "sha256": "52d1cf56831c5788a9854e7b6d2edf5d6474be12dcd3043b488ed2084db19e4f",
+      "byteLength": 20221,
+      "domain": "Alignment & Five Lies"
     }
   ]
 }
