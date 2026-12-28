@@ -32,6 +32,8 @@ import type {
 import type {
   BackupRecord,
   ProposedOperation,
+  PINNED_COMMIT_SHA,
+  PINNED_GAME_VERSION,
   RevisionEntry,
   StudioCanonState,
 } from './types/studioCanon';
@@ -105,6 +107,9 @@ export default function App() {
 
   // Deferred v1 prototype workspace (strictly isolated from canon baseline)
   const [legacyWs, setLegacyWs] = useState<StudioWorkspace>(() => loadWorkspace());
+  const isPinnedCanonCurrent =
+    canonState.baseCommitSha === PINNED_COMMIT_SHA &&
+    canonState.gameVersion === PINNED_GAME_VERSION;
 
   useEffect(() => {
     let active = true;
@@ -174,7 +179,9 @@ export default function App() {
   };
 
   const handleRestoreBackup = (backup: BackupRecord) => {
+    if (backup.commitSha !== PINNED_COMMIT_SHA) return;
     setCanonState((prev) => {
+      if (prev.baseCommitSha !== PINNED_COMMIT_SHA || prev.gameVersion !== PINNED_GAME_VERSION) return prev;
       const safetyBackup: BackupRecord = {
         id: makeId('bk'),
         createdAt: new Date().toISOString(),
@@ -189,6 +196,25 @@ export default function App() {
         studioDrafts: structuredClone(backup.studioDrafts),
         backups: [safetyBackup, ...prev.backups].slice(0, 30),
         lastUpdatedAt: new Date().toISOString(),
+      };
+    });
+  };
+
+  const handleResetToPinnedBaseline = () => {
+    setCanonState((prev) => {
+      const preservedSnapshot: BackupRecord = {
+        id: makeId('bk'),
+        createdAt: new Date().toISOString(),
+        reason: `Pre-pin safety snapshot from ${prev.baseCommitSha.slice(0, 12)}`,
+        commitSha: prev.baseCommitSha,
+        canon: structuredClone(prev.canon),
+        studioDrafts: structuredClone(prev.studioDrafts),
+      };
+      const baseline = createInitialCanonState();
+      return {
+        ...baseline,
+        studioDrafts: structuredClone(prev.studioDrafts),
+        backups: [preservedSnapshot, ...prev.backups].slice(0, 30),
       };
     });
   };
@@ -375,6 +401,17 @@ export default function App() {
             isFullViewportTool ? 'overflow-hidden' : 'overflow-y-auto'
           }`}
         >
+          {!isPinnedCanonCurrent && (
+            <div className="mx-auto mt-5 max-w-[1100px] rounded-md border border-amber-300 bg-amber-50 px-4 py-3 text-xs text-amber-950 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <strong>Stored canon is from an older game revision.</strong>
+                <span className="block mt-1">Current workspace: {canonState.baseCommitSha.slice(0, 12)} · Studio pin: {PINNED_COMMIT_SHA.slice(0, 12)}. Canon browsing and Game Pack exchange are locked until the workspace is re-pinned. Export a full backup first if you need to preserve this old snapshot.</span>
+              </div>
+              <button onClick={() => navigate('revisions')} className="shrink-0 rounded border border-amber-500 px-3 py-1.5 font-medium hover:bg-amber-100">
+                Review backup & reset
+              </button>
+            </div>
+          )}
           {route === 'overview' && (
             <CanonOverview
               canonState={canonState}
@@ -384,13 +421,23 @@ export default function App() {
             />
           )}
 
-          {route === 'canon' && <CanonBrowser canonState={canonState} />}
+          {route === 'canon' && isPinnedCanonCurrent && <CanonBrowser canonState={canonState} />}
+          {route === 'canon' && !isPinnedCanonCurrent && (
+            <div className="mx-auto max-w-[1100px] px-6 py-8 text-sm text-graphite">
+              Canon Browser is unavailable until the stored workspace is re-pinned to the active game source.
+            </div>
+          )}
 
-          {route === 'gamepack' && (
+          {route === 'gamepack' && isPinnedCanonCurrent && (
             <GamePackHub
               canonState={canonState}
               onApplyOperations={handleApplyOperations}
             />
+          )}
+          {route === 'gamepack' && !isPinnedCanonCurrent && (
+            <div className="mx-auto max-w-[1100px] px-6 py-8 text-sm text-graphite">
+              Game Pack export and imports are blocked for this stale workspace. Export a full backup from Revision History, then use Reset to Pin.
+            </div>
           )}
 
           {route === 'revisions' && (
@@ -408,7 +455,7 @@ export default function App() {
                   )
                 )
               }
-              onResetToBaseline={() => setCanonState(createInitialCanonState())}
+              onResetToBaseline={handleResetToPinnedBaseline}
             />
           )}
 
