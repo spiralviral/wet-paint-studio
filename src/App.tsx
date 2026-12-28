@@ -29,11 +29,10 @@ import type {
   StudioWorkspace,
   WikiNote,
 } from './types/wetpaint';
+import { PINNED_COMMIT_SHA, PINNED_GAME_VERSION } from './types/studioCanon';
 import type {
   BackupRecord,
   ProposedOperation,
-  PINNED_COMMIT_SHA,
-  PINNED_GAME_VERSION,
   RevisionEntry,
   StudioCanonState,
 } from './types/studioCanon';
