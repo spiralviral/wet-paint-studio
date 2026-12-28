@@ -2,16 +2,20 @@
 
 **Wet Paint Studio** is a standalone, local-first authoring, inspection, validation, and packaging workbench for **`spiralviral/WET-PAINT`**.
 
-It is designed around a strict manual exchange between the human creator and **ChatGPT** (acting as the project’s design and technical authority). Wet Paint Studio does **not** require Gemini, another AI API, an API key, OAuth, or a backend server, and it never modifies or pushes directly to the `WET-PAINT` game repository.
+It uses a manual exchange with ChatGPT as the design and technical authority. Studio does not require Gemini, another AI API, an API key, OAuth, a backend server, or direct write access to the game repository. It never pushes changes to WET-PAINT.
 
-## Repository Isolation & Pinned Baseline
+## Repository isolation & pinned source
 
-- **Source of truth:** `spiralviral/WET-PAINT` (read-only)
-- **Pinned baseline commit:** `6e6939d96ad472bacea271a410ad1911a017be3b`
-- **Pinned Game Version:** `2` (tracked separately from Game Pack `schemaVersion: "1.0.0"`)
-- **Authoritative file manifest:** `public/canon/source-hashes.json` (15 files, full 64-character SHA-256 hex digests)
+- **Source repository:** `spiralviral/WET-PAINT` (read-only)
+- **Pinned source branch:** `work/gpt-visual-audio`
+- **Pinned commit:** `2ee01cd31d761134db39d4f8653f1a9519feb72d`
+- **Pinned game version:** `2`
+- **Manifest:** `public/canon/source-hashes.json` — 28 source files with full SHA-256 digests and byte lengths.
+- **Governing canon:** Story Bible 3.3 and `WORLD_CANON.md`.
 
-## Local Setup
+This is a point-in-time source snapshot. A future game commit requires a deliberate Studio re-pin; Studio does not silently follow a moving branch.
+
+## Local setup
 
 Install dependencies and start the local development server:
 
@@ -20,52 +24,56 @@ bun install
 bun run dev
 ```
 
-(Or with npm: `npm install && npm run dev`.)
+Or with npm:
 
-## Current Capabilities (Phase 1 & Phase 1.1)
+```bash
+npm install
+npm run dev
+```
 
-- **Canon Browser (12 categories):** Searchable, status-filterable reference covering the verbatim Story Bible (`Wet_Paint_story_bible_3e81b42c.md`), chapter summaries, characters and companions, locations, core rules, traits & skills, Ten Pockets & scars, relics & canvases, city time & factions, rumours & Thirtieth Name clues, encounters & endings, and all 5 replay modes (including `standard`). Each record displays its source file, pinned commit SHA, and full 64-character SHA-256 hash.
-- **AI Game Pack Exchange:**
-  - Exports `wet-paint-game-pack.json`, the exact read-only Story Bible Markdown, `manifest.json` (with full SHA-256 digests), `contracts.d.ts`, and a generated ChatGPT authoring prompt.
-  - Imports structured `ProposedChangeSet` JSON with strict validation, stale-revision detection (commit SHA + full 64-character file hashes), collection-specific `targetSourceFile` allowlists, per-collection field allowlists, duplicate `add` rejection, `_meta` provenance protection, mechanical range checks, canon guardrails against invented clues/lies/endings, side-by-side field-level diffs, and per-operation accept/reject controls.
-- **Revision History & Backups:**
-  - Local-first persistence via IndexedDB (`wet_paint_studio_db`) with `localStorage` fallback.
-  - Automatic pre-apply snapshots before every accepted change set, one-click undo/restore, explicit full backup export/import with schema/repository/structural validation, and an automatic pre-import safety snapshot before replacing the workspace.
+## Current capabilities
 
-## Manual ChatGPT Workflow
+### Canon Browser
+Searchable, status-filterable reference for rules, traits and skills, scars, pockets, relics and canvases, rumours and Thirtieth Name clues, companions and characters, locations, chapter summaries, encounter formats, endings, and replay modes. Records retain source-file, commit, and hash provenance.
 
-### 1. Export a Game Pack
-1. Open **Game Pack** → **1. Export for ChatGPT**.
-2. Download all 5 files (`wet-paint-game-pack.json`, `Wet_Paint_story_bible_3e81b42c.md`, `manifest.json`, `contracts.d.ts`, and `chatgpt-authoring-prompt.md`).
+The structured `chapters` collection remains a five-chapter summary. It is not a parsed scene editor.
 
-### 2. How ChatGPT Should Work With the Export
-- Attach the downloaded bundle to ChatGPT and paste the generated prompt.
-- ChatGPT should treat `wet-paint-game-pack.json` as the structured source of truth and `Wet_Paint_story_bible_3e81b42c.md` as a read-only companion (never a mutation format).
-- ChatGPT must follow the Story Bible writing rules—in particular, **never invent a new clue, lie, or ending**—and return **only** a valid JSON `ProposedChangeSet` (`kind: "wet_paint_change_set"`) matching the pinned `baseRepo`, `baseCommitSha`, `baseGameVersion`, `schemaVersion`, full 64-character `baseFileHashes`, allowed `targetSourceFile` values, and allowed collection fields.
-- To update an existing record, use `action: "modify"` (duplicate `action: "add"` operations are rejected). Do not include `_meta`, unknown properties, or executable fields.
+### Game Pack Exchange
+Exports the structured Game Pack and read-only source references:
 
-### 3. Import & Review Proposed Changes
-1. Open **Game Pack** → **2. Import & Diff**.
-2. Upload or paste the returned JSON. Raw Markdown, malformed JSON, unsafe keys, mismatched repos/game versions, invalid/truncated hashes, unknown fields, and unauthorized file paths are rejected before apply.
-3. Inspect the Added/Modified/Deleted/Error/Warning summary, stale-revision banner (if triggered), and side-by-side field-level diffs.
-4. Approve or reject individual operations, then click **Apply Approved Change(s)**. An automatic backup is created first.
-5. Open **3. Reviewed Output** to download the updated Game Pack JSON and destination-mapped change report Markdown for manual review and application on a branch of `spiralviral/WET-PAINT`.
+1. `wet-paint-game-pack.json` — structured canon and Studio-only drafts.
+2. `Wet_Paint_story_bible_3e81b42c.md` — exact Story Bible 3.3.
+3. `WORLD_CANON.md` — governing names, setting, and world rules.
+4. `wet-paint-playable-story-source.json` — commit-pinned source for playable story nodes, chapter branches, reactions, betrayals, and ending nodes.
+5. `manifest.json` — source branch, commit and full SHA-256 file hashes.
+6. `contracts.d.ts` — TypeScript contracts from the same game commit.
+7. `chatgpt-authoring-prompt.md` — generated instructions for a safe manual handoff.
 
-## Known Limitations & Story Data Boundary
+The playable-story bundle is reference material, not an importable mutation format. Studio does not yet provide a playable scene/choice graph editor.
 
-The current `chapters` canon collection contains **5 chapter summaries only** from the Story Bible. It does **not** contain the complete playable story-node graph, which is spread across:
+Imports accept structured `ProposedChangeSet` JSON only. Validation includes repository/version/commit/hash checks, destination-path and field allowlists, ID checks, duplicate-add rejection, provenance protection, mechanical range checks, and canon guardrails. Each operation must be explicitly selected before it can be applied.
 
-- `src/data/story.ts` (indexed in Phase 1 manifest)
-- `src/data/chapter1Extended.ts` (not yet indexed in Phase 1 manifest)
-- `src/data/chapters2to5.ts` (not yet indexed in Phase 1 manifest)
+### Backups & revision history
+Studio persists locally using IndexedDB with a localStorage fallback. Change sets create automatic pre-apply snapshots. Full backup archives are validated and receive a pre-import safety snapshot. Cross-commit restores are rejected.
 
-Do not treat chapter summary edits as safe edits to individual playable scenes or choices. Proposal-only TypeScript contracts mirroring `public/canon/contracts.d.ts` (`ProposedStoryNode`, `ProposedStoryLine`, `ProposedStoryChoice`, `ProposedChoiceEffect`) are documented in `src/types/storyProposal.ts` for Phase 2.
+A workspace saved against an older game pin is detected and blocked from Canon Browser and Game Pack operations. Export its full backup before using **Reset to Pin**; reset preserves the old canon and drafts as a backup, but that old snapshot cannot be restored over the new source pin.
 
-## Deferred Items
+## Manual ChatGPT workflow
 
-- **Phase 2 (Proposed):** Playable story-node indexing (re-pinned manifest including `chapter1Extended.ts` and `chapters2to5.ts`), scene/choice graph editor, and flag/ending consistency validation.
-- **Phase 3 (Deferred):** Upgrading the game-tailored Map Studio and Encounter Builder to consume real canon data.
-- **Frozen Studio-Only Previews:** Earlier v1 creative prototypes (Map Studio, Encounters, Dice Lab, Character Sheet, Rulebook Press, Wiki Graph, 3D Miniature, Pixel Card, Name Forge) remain isolated under *Deferred · Studio-Only Previews* and do not read from or mutate WET-PAINT canon.
+1. In **Game Pack → Export for ChatGPT**, download all seven files listed above.
+2. Attach the seven files and use the generated prompt.
+3. Ask ChatGPT for only a valid JSON `ProposedChangeSet`. The structured Game Pack is the editable canon contract; Story Bible, WORLD_CANON, and playable source bundle are read-only references.
+4. Import the JSON in **Game Pack → Import & Diff**.
+5. Review every operation. Nothing is preselected. Explicitly select only changes you approve.
+6. Apply selected operations. Studio creates a pre-apply backup and produces a destination-mapped report.
+7. Review that report and apply the approved changes manually on a branch of `spiralviral/WET-PAINT`. Studio never writes to the game repository.
+
+## Boundaries & limitations
+
+- `spiralviral/WET-PAINT` is strictly read-only from Studio.
+- Playable story source is bundled for inspection, but story-node indexing, graph editing, and flag/ending reachability validation are not implemented.
+- Map Studio, Encounter Builder, Dice Lab, Character Sheet, Rulebook Press, Wiki Graph, 3D Miniature, Pixel Card, and Name Forge are isolated Studio-only previews. They are not yet accepted runtime asset production tools.
+- No remote runtime assets, API providers, cloud saves, analytics, or direct game-repository writes are part of this workflow.
 
 ## Verification
 
@@ -77,7 +85,7 @@ npm run lint
 npm run build
 ```
 
-With Bun:
+Or with Bun:
 
 ```bash
 bun run test
@@ -85,4 +93,4 @@ bun run lint
 bun run build
 ```
 
-See [docs/ROADMAP.md](docs/ROADMAP.md) for current milestone status and the proposed Phase 2 architecture.
+These commands still need to be run against this Phase 1.2 branch before it is treated as verified. See [docs/ROADMAP.md](docs/ROADMAP.md) for status and the remaining verification gate.
