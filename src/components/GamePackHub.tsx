@@ -47,7 +47,7 @@ const SAMPLE_CHANGE_SET = (
         'src/data/cityTime.ts': cityTimeSha256,
       },
       author: 'ChatGPT',
-      summary: 'Sample proposal refining Tank Bunder shortRole copy (safe test)',
+      summary: 'Sample proposal refining the Room 19 · Orison Quay location copy (safe test)',
       operations: [
         {
           opId: 'op_sample_01',
