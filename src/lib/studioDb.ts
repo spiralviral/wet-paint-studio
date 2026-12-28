@@ -340,6 +340,8 @@ export function applyImportedBackupWithSafetySnapshot(
     createdAt: new Date().toISOString(),
     reason: `Pre-import safety snapshot (before restoring archive ${archiveExportedAt ? archiveExportedAt.slice(0, 19) : 'upload'})`,
     commitSha: prev.baseCommitSha,
+    gameVersion: prev.gameVersion,
+    sourceFiles: structuredClone(prev.sourceFiles),
     canon: structuredClone(prev.canon),
     studioDrafts: structuredClone(prev.studioDrafts),
   };
