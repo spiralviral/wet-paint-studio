@@ -177,6 +177,8 @@ export interface StoryChoice {
   nextNodeId?: string;
   startCombat?: boolean;
   requiresFlag?: keyof Flags;
+  requiresFlags?: (keyof Flags)[];
+  requiresPartyMember?: string;
   hideIfFlag?: keyof Flags;
   isInspect?: boolean;
   inspectText?: string;
@@ -198,29 +200,12 @@ export type ArtId =
   | 'zoya_silhouette'
   | 'nira_interlude'
   | 'lodger_seawall'
-  | 'ch2_station'
-  | 'ch2_pillai'
-  | 'ch2_orchard'
-  | 'ch2_drains'
-  | 'ch2_refuge'
-  | 'ch3_breakfast'
-  | 'ch3_clinic'
-  | 'ch3_cinema'
-  | 'ch3_duel'
-  | 'ch4_safehouse'
-  | 'ch4_sluice'
-  | 'ch4_records'
-  | 'ch4_mural'
-  | 'ch4_gallery'
-  | 'ch4_sable_veranda'
-  | 'ch5_steps'
-  | 'ch5_belfry'
-  | 'ch5_bell_roll'
-  | 'end_names_read'
-  | 'end_official_truth'
-  | 'end_broken_bell'
-  | 'end_new_registrar'
-  | 'end_better_man';
+  | 'mistral_orchard'
+  | 'saltline_underdrains'
+  | 'nacre_clinic'
+  | 'serein_cinema'
+  | 'nacre_sluice_archive'
+  | 'koru_bell_tower';
 
 export interface StoryLine {
   id: string;
