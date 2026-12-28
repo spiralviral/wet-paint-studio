@@ -172,7 +172,7 @@ export const GamePackHub: React.FC<GamePackHubProps> = ({
             Schema {gamePack.schemaVersion} · Game v{gamePack.gameVersion} · Base {canonState.baseCommitSha.slice(0, 12)}
           </p>
           <h1 className="font-display text-3xl font-semibold text-ink mt-1">
-            AI Game Pack Exchange
+            Game Pack Exchange
           </h1>
         </div>
         <div className="flex items-center gap-1 p-1 bg-well rounded-md">
