@@ -6,7 +6,11 @@ import {
   type BackupRecord,
   type StudioCanonState,
 } from '../types/studioCanon';
-import { buildBackupArchive, parseBackupArchive } from '../lib/studioDb';
+import {
+  buildBackupArchive,
+  hasCurrentPinnedSourceManifest,
+  parseBackupArchive,
+} from '../lib/studioDb';
 import { downloadTextFile } from '../lib/storage';
 
 interface RevisionHistoryViewProps {
@@ -27,7 +31,8 @@ export const RevisionHistoryView: React.FC<RevisionHistoryViewProps> = ({
   const [msg, setMsg] = useState<{ text: string; isError?: boolean } | null>(null);
   const workspaceMatchesPin =
     canonState.baseCommitSha === PINNED_COMMIT_SHA &&
-    canonState.gameVersion === PINNED_GAME_VERSION;
+    canonState.gameVersion === PINNED_GAME_VERSION &&
+    hasCurrentPinnedSourceManifest(canonState.sourceFiles);
 
   const handleImportBackup = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
