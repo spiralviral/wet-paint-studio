@@ -1,6 +1,11 @@
 import React, { useState } from 'react';
 import { Download, RotateCcw, Upload } from 'lucide-react';
-import type { BackupRecord, StudioCanonState } from '../types/studioCanon';
+import {
+  PINNED_COMMIT_SHA,
+  PINNED_GAME_VERSION,
+  type BackupRecord,
+  type StudioCanonState,
+} from '../types/studioCanon';
 import { buildBackupArchive, parseBackupArchive } from '../lib/studioDb';
 import { downloadTextFile } from '../lib/storage';
 
@@ -20,6 +25,9 @@ export const RevisionHistoryView: React.FC<RevisionHistoryViewProps> = ({
   onResetToBaseline,
 }) => {
   const [msg, setMsg] = useState<{ text: string; isError?: boolean } | null>(null);
+  const workspaceMatchesPin =
+    canonState.baseCommitSha === PINNED_COMMIT_SHA &&
+    canonState.gameVersion === PINNED_GAME_VERSION;
 
   const handleImportBackup = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -83,6 +91,12 @@ export const RevisionHistoryView: React.FC<RevisionHistoryViewProps> = ({
           </button>
         </div>
       </div>
+
+      {!workspaceMatchesPin && (
+        <div className="rounded-md border border-amber-300 bg-amber-50 px-4 py-3 text-xs text-amber-950">
+          The saved workspace belongs to an older game revision. Export a full backup before resetting. Backups from older commits remain downloadable but cannot be restored into the current pin.
+        </div>
+      )}
 
       {msg && (
         <div
@@ -153,15 +167,17 @@ export const RevisionHistoryView: React.FC<RevisionHistoryViewProps> = ({
                   </div>
                 </div>
                 <button
+                  disabled={!workspaceMatchesPin || bk.commitSha !== PINNED_COMMIT_SHA}
                   onClick={() => {
                     onRestoreBackup(bk);
                     setMsg({ text: `Restored snapshot ${bk.id}.` });
                     setTimeout(() => setMsg(null), 3500);
                   }}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 font-medium bg-canvas border border-hairline rounded-md hover:border-cobalt"
+                  title={bk.commitSha !== PINNED_COMMIT_SHA ? 'This snapshot belongs to a different game source revision.' : 'Restore this snapshot'}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 font-medium bg-canvas border border-hairline rounded-md hover:border-cobalt disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
-                  Restore
+                  {bk.commitSha === PINNED_COMMIT_SHA ? 'Restore' : 'Stale · Export only'}
                 </button>
               </div>
             ))}
