@@ -225,6 +225,20 @@ export function parseBackupArchive(raw: string): {
       };
     }
 
+    if (st.baseCommitSha !== PINNED_COMMIT_SHA) {
+      return {
+        archive: null,
+        error: `Stale backup baseline rejected: archive targets ${String(st.baseCommitSha)}, while Studio is pinned to ${PINNED_COMMIT_SHA}. Export it for reference; do not restore across source revisions.`,
+      };
+    }
+
+    if (st.gameVersion !== PINNED_GAME_VERSION) {
+      return {
+        archive: null,
+        error: `Backup game version mismatch: expected ${PINNED_GAME_VERSION}, got ${String(st.gameVersion)}.`,
+      };
+    }
+
     const canon = st.canon;
     if (!isPlainObject(canon) || !isPlainObject(canon.rules)) {
       return { archive: null, error: 'Backup archive is missing valid canon rules.' };
