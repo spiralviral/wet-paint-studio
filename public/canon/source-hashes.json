@@ -1,0 +1,98 @@
+{
+  "repo": "spiralviral/WET-PAINT",
+  "commitSha": "6e6939d96ad472bacea271a410ad1911a017be3b",
+  "gameVersion": 2,
+  "fetchedAt": "2026-12-28T20:33:08.396Z",
+  "files": [
+    {
+      "path": "public/assets/aistudio/Wet_Paint_story_bible_3e81b42c.md",
+      "sha256": "3e81b42c8e807d4239a1b701258dea10746ec3ecddf38aff6ea457fac917d232",
+      "byteLength": 27070,
+      "domain": "Story Bible"
+    },
+    {
+      "path": "src/types/game.ts",
+      "sha256": "28944c8732e5bbbbf7cf4e7916a2e36b7e0b0bc15f98795f83dcb056a3dcb846",
+      "byteLength": 11857,
+      "domain": "Type Contracts"
+    },
+    {
+      "path": "src/data/rules.ts",
+      "sha256": "8166c39e36656867e69aa436733b4c2391530f7c53a64e8990737457ea2b6d0d",
+      "byteLength": 3050,
+      "domain": "Rules & Mechanics"
+    },
+    {
+      "path": "src/data/itemsAndScars.ts",
+      "sha256": "d6078d9cba4111391269a97d43d2834485361b63518aadb422d84773190519b7",
+      "byteLength": 4817,
+      "domain": "Ten Pockets & Scars"
+    },
+    {
+      "path": "src/data/relics.ts",
+      "sha256": "43f8b155e69399c36f7662f45d51050884f16d5e6fb234fce21234aa913ce07f",
+      "byteLength": 1907,
+      "domain": "Relics"
+    },
+    {
+      "path": "src/data/canvases.ts",
+      "sha256": "7915bdeaf49149aea91a5e06d035f81fcf35ceee4821ce347dad3bbed7c2cf22",
+      "byteLength": 4222,
+      "domain": "Canvases"
+    },
+    {
+      "path": "src/data/rumours.ts",
+      "sha256": "e43c093ba2b20422f692ea3e51a8f86f72e002087ab77df5d2f7ff174c96a949",
+      "byteLength": 3480,
+      "domain": "Rumours"
+    },
+    {
+      "path": "src/data/thirtiethName.ts",
+      "sha256": "e524c15d38519fd73102a334fd3bbaa4c324076220e7d8d38279c5cd05a5aa42",
+      "byteLength": 2032,
+      "domain": "Thirtieth Name Clues"
+    },
+    {
+      "path": "src/data/companions.ts",
+      "sha256": "a47419767ed7777f2c0a599dd1cf0a369843c9a7f04bff129186fe7f37f0acd1",
+      "byteLength": 12612,
+      "domain": "Companions"
+    },
+    {
+      "path": "src/data/cityTime.ts",
+      "sha256": "0e9b559c76674b0673a1e24a4a2b20f938ccad8d68bedd8d41d43af011c536c1",
+      "byteLength": 6065,
+      "domain": "City Time & Locations"
+    },
+    {
+      "path": "src/data/encountersData.ts",
+      "sha256": "27e452bb042fe157594e39495dc47a13bfd032d216b765649886c19d6d422e01",
+      "byteLength": 8233,
+      "domain": "Encounters"
+    },
+    {
+      "path": "src/data/endings.ts",
+      "sha256": "993f14219ffe1e117c424d13807b4a6650d48bdaa3bb6acfe33908eb44e7f305",
+      "byteLength": 4896,
+      "domain": "Endings"
+    },
+    {
+      "path": "src/data/replayModes.ts",
+      "sha256": "f47c196cbf5159133d7f3f61424febef4240c4c1b9472085fffbc9f400ebe40a",
+      "byteLength": 3714,
+      "domain": "Replay Modes"
+    },
+    {
+      "path": "src/data/characters.ts",
+      "sha256": "8fca8976e562aca9e8afdeb2097f2c513acd951f8173b97214c3c9c5cdf8a6ab",
+      "byteLength": 3177,
+      "domain": "Characters"
+    },
+    {
+      "path": "src/data/story.ts",
+      "sha256": "0f814c85428b6088cf5b245ea30805b39ec15c3087e832d5f18953966f2ab55c",
+      "byteLength": 10726,
+      "domain": "Chapters & Scenes"
+    }
+  ]
+}

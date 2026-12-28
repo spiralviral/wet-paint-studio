@@ -1,0 +1,6 @@
+{
+  "name": "Wet Paint Studio",
+  "description": "All-in-one tabletop RPG studio for WET PAINT combining map drawing, dice probability, rulebook press, campaign wiki, character sheets, 3D miniatures, pixel cards, encounter balancing, and generators.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
