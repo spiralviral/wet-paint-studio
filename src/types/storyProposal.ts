@@ -18,7 +18,7 @@ import type {
 /**
  * Playable story data sources in `spiralviral/WET-PAINT`.
  * Note: The Phase 1 `chapters` canon collection contains ONLY the 5 chapter summaries
- * from the Story Bible. Full playable nodes live across the three files below.
+ * from the Story Bible. Full playable nodes and ending routes are distributed across the ten pinned source files listed below.
  */
 export const PLAYABLE_STORY_SOURCE_FILES = [
   { path: 'src/data/story.ts', scope: 'Opening nodes and Chapter 1 entry graph', indexedInPhase1Manifest: true },
