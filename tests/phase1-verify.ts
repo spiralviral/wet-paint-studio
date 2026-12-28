@@ -110,7 +110,9 @@ test('Game Pack export and ChatGPT prompt contain full SHA-256 digests and separ
   assert.equal(pack.schemaVersion, GAME_PACK_SCHEMA_VERSION);
   assert.equal(pack.gameVersion, 2);
   assert.equal(pack.manifest.repo, PINNED_REPO_NAME);
+  assert.equal(pack.manifest.sourceBranch, 'work/gpt-visual-audio');
   assert.equal(pack.manifest.sourceCommitSha, PINNED_COMMIT_SHA);
+  assert.equal(pack.manifest.sourceCommitMessage, 'Add dramatic combat encounter design standard');
   assert.equal(pack.manifest.files.length, 28);
   assert.ok(pack.manifest.files.every((f) => SHA256_HEX_RE.test(f.sha256)));
   assert.equal(pack.manifest.counts.replayModes, 5);
