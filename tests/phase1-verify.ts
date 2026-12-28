@@ -32,6 +32,7 @@ const rawManifest = JSON.parse(fs.readFileSync('public/canon/source-hashes.json'
   repo: string;
   commitSha: string;
   gameVersion: number;
+  sourceBranch: string;
   files: Array<{ path: string; sha256: string; byteLength: number; domain: string }>;
 };
 const cityTimeHash = getPinnedFileHash('src/data/cityTime.ts')!;
@@ -57,20 +58,50 @@ test('Canon counts and full 64-char SHA-256 manifest match pinned WET-PAINT repo
   assert.equal(baseCanon.endings.length, 5);
   assert.equal(baseCanon.replayModes.length, 5);
   assert.ok(baseCanon.replayModes.some((r) => r.id === 'standard'));
+  assert.equal(baseCanon.characters.length, 16);
+  assert.equal(baseCanon.characters.find((r) => r.id === 'milo')?.name, 'Milo Okafor');
+  assert.equal(baseCanon.characters.find((r) => r.id === 'nira')?.name, 'Aoife Mensah');
+  assert.equal(baseCanon.characters.find((r) => r.id === 'sable')?.name, 'Regional Registrar Marek Okoye');
+  assert.equal(baseCanon.characters.find((r) => r.id === 'brant')?.name, 'Deputy Registrar Elias Ndlovu');
+  assert.equal(baseCanon.cityLocations[0].name, 'Room 19 · Orison Quay');
   assert.equal(PINNED_GAME_VERSION, 2);
 
   // Single authoritative manifest verification
   assert.equal(rawManifest.repo, PINNED_REPO_NAME);
   assert.equal(rawManifest.commitSha, PINNED_COMMIT_SHA);
   assert.equal(rawManifest.gameVersion, PINNED_GAME_VERSION);
+  assert.equal(rawManifest.sourceBranch, 'work/gpt-visual-audio');
+  assert.ok(rawManifest.files.some((f) => f.path === 'docs/WORLD_CANON.md'));
+  assert.ok(rawManifest.files.some((f) => f.path === 'src/data/chapter5Nodes.ts'));
+  assert.ok(rawManifest.files.some((f) => f.path === 'src/data/endingNodes.ts'));
+  assert.equal(new Set(rawManifest.files.map((f) => f.path)).size, rawManifest.files.length);
   assert.equal(PINNED_SOURCE_FILES.length, rawManifest.files.length);
-  assert.equal(PINNED_SOURCE_FILES.length, 15);
+  assert.equal(PINNED_SOURCE_FILES.length, 28);
   for (let i = 0; i < rawManifest.files.length; i++) {
     assert.equal(PINNED_SOURCE_FILES[i].path, rawManifest.files[i].path);
     assert.equal(PINNED_SOURCE_FILES[i].sha256, rawManifest.files[i].sha256);
     assert.equal(PINNED_SOURCE_FILES[i].byteLength, rawManifest.files[i].byteLength);
     assert.match(PINNED_SOURCE_FILES[i].sha256, SHA256_HEX_RE);
   }
+});
+
+// 1a. Read-only playable source bundle is tied to the same exact commit
+test('Playable story source bundle contains chapter and ending sources at the pinned commit', () => {
+  const storyBundle = JSON.parse(fs.readFileSync('public/canon/playable-story-source.json', 'utf8')) as {
+    sourceRepo: string;
+    sourceBranch: string;
+    sourceCommitSha: string;
+    gameVersion: number;
+    files: Array<{ path: string; content: string }>;
+  };
+  assert.equal(storyBundle.sourceRepo, PINNED_REPO_NAME);
+  assert.equal(storyBundle.sourceBranch, 'work/gpt-visual-audio');
+  assert.equal(storyBundle.sourceCommitSha, PINNED_COMMIT_SHA);
+  assert.equal(storyBundle.gameVersion, PINNED_GAME_VERSION);
+  assert.equal(storyBundle.files.length, 9);
+  assert.ok(storyBundle.files.some((file) => file.path === 'src/data/chapter5Nodes.ts'));
+  assert.ok(storyBundle.files.some((file) => file.path === 'src/data/endingNodes.ts'));
+  assert.ok(storyBundle.files.every((file) => file.content.length > 0));
 });
 
 // 2. Game Pack export & ChatGPT prompt emit full 64-char hashes
@@ -80,12 +111,15 @@ test('Game Pack export and ChatGPT prompt contain full SHA-256 digests and separ
   assert.equal(pack.gameVersion, 2);
   assert.equal(pack.manifest.repo, PINNED_REPO_NAME);
   assert.equal(pack.manifest.sourceCommitSha, PINNED_COMMIT_SHA);
-  assert.equal(pack.manifest.files.length, 15);
+  assert.equal(pack.manifest.files.length, 28);
   assert.ok(pack.manifest.files.every((f) => SHA256_HEX_RE.test(f.sha256)));
   assert.equal(pack.manifest.counts.replayModes, 5);
 
   const prompt = buildChatGptPrompt(pack.manifest);
   assert.ok(prompt.includes('Never invent a new clue, lie, or ending'));
+  assert.ok(prompt.includes('Veyra Quay'));
+  assert.ok(prompt.includes('WORLD_CANON.md'));
+  assert.ok(prompt.includes('playable-story-source.json'));
   assert.ok(prompt.includes(PINNED_COMMIT_SHA));
   assert.ok(prompt.includes(cityTimeHash));
   assert.ok(prompt.includes(rulesHash));
@@ -423,4 +457,4 @@ test('Backup archive validates repo/schema/structure and creates safety snapshot
   );
 });
 
-console.log('ALL PHASE 1.1 CHECKS PASSED.');
+console.log('ALL PHASE 1.2 CHECKS PASSED.');
