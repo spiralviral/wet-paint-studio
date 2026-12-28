@@ -13,6 +13,16 @@ import {
 } from '../lib/studioDb';
 import { downloadTextFile } from '../lib/storage';
 
+function canRestoreBackup(backup: BackupRecord, workspaceMatchesPin: boolean): boolean {
+  return (
+    workspaceMatchesPin &&
+    backup.commitSha === PINNED_COMMIT_SHA &&
+    backup.gameVersion === PINNED_GAME_VERSION &&
+    Array.isArray(backup.sourceFiles) &&
+    hasCurrentPinnedSourceManifest(backup.sourceFiles)
+  );
+}
+
 interface RevisionHistoryViewProps {
   canonState: StudioCanonState;
   storageBackend: 'indexeddb' | 'localstorage';
@@ -172,17 +182,17 @@ export const RevisionHistoryView: React.FC<RevisionHistoryViewProps> = ({
                   </div>
                 </div>
                 <button
-                  disabled={!workspaceMatchesPin || bk.commitSha !== PINNED_COMMIT_SHA}
+                  disabled={!canRestoreBackup(bk, workspaceMatchesPin)}
                   onClick={() => {
                     onRestoreBackup(bk);
                     setMsg({ text: `Restored snapshot ${bk.id}.` });
                     setTimeout(() => setMsg(null), 3500);
                   }}
-                  title={bk.commitSha !== PINNED_COMMIT_SHA ? 'This snapshot belongs to a different game source revision.' : 'Restore this snapshot'}
+                  title={canRestoreBackup(bk, workspaceMatchesPin) ? 'Restore this snapshot' : 'This snapshot does not match the current commit and source manifest.'}
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 font-medium bg-canvas border border-hairline rounded-md hover:border-cobalt disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
-                  {bk.commitSha === PINNED_COMMIT_SHA ? 'Restore' : 'Stale · Export only'}
+                  {canRestoreBackup(bk, workspaceMatchesPin) ? 'Restore' : 'Stale · Export only'}
                 </button>
               </div>
             ))}
