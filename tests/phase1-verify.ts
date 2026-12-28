@@ -425,6 +425,14 @@ test('Backup archive validates repo/schema/structure and creates safety snapshot
   assert.equal(parsed?.state.canon.replayModes.length, 5);
   assert.ok(parsed?.state.sourceFiles.every((f) => SHA256_HEX_RE.test(f.sha256)));
 
+  const staleCommitArchive = structuredClone(archive);
+  staleCommitArchive.state.baseCommitSha = '0000000000000000000000000000000000000000';
+  assert.ok(parseBackupArchive(JSON.stringify(staleCommitArchive)).error?.includes('Stale backup baseline rejected'));
+
+  const wrongGameVersionArchive = structuredClone(archive);
+  wrongGameVersionArchive.state.gameVersion = 1;
+  assert.ok(parseBackupArchive(JSON.stringify(wrongGameVersionArchive)).error?.includes('game version mismatch'));
+
   // Reject malformed, wrong repo, missing collection, and unsafe keys
   assert.ok(parseBackupArchive('{"bad":true}').error !== null);
   const wrongRepo = structuredClone(archive);
