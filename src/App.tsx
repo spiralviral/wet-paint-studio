@@ -40,6 +40,7 @@ import { loadWorkspace, makeId, saveWorkspace } from './lib/storage';
 import {
   applyImportedBackupWithSafetySnapshot,
   createInitialCanonState,
+  hasCurrentPinnedSourceManifest,
   loadCanonStateFromDb,
   saveCanonStateToDb,
 } from './lib/studioDb';
@@ -108,7 +109,8 @@ export default function App() {
   const [legacyWs, setLegacyWs] = useState<StudioWorkspace>(() => loadWorkspace());
   const isPinnedCanonCurrent =
     canonState.baseCommitSha === PINNED_COMMIT_SHA &&
-    canonState.gameVersion === PINNED_GAME_VERSION;
+    canonState.gameVersion === PINNED_GAME_VERSION &&
+    hasCurrentPinnedSourceManifest(canonState.sourceFiles);
 
   useEffect(() => {
     let active = true;
@@ -143,7 +145,11 @@ export default function App() {
   ) => {
     if (meta.baseCommitSha !== PINNED_COMMIT_SHA) return;
     setCanonState((prev) => {
-      if (prev.baseCommitSha !== PINNED_COMMIT_SHA || prev.gameVersion !== PINNED_GAME_VERSION) return prev;
+      if (
+        prev.baseCommitSha !== PINNED_COMMIT_SHA ||
+        prev.gameVersion !== PINNED_GAME_VERSION ||
+        !hasCurrentPinnedSourceManifest(prev.sourceFiles)
+      ) return prev;
       const backupId = makeId('bk');
       const backup: BackupRecord = {
         id: backupId,
@@ -182,7 +188,11 @@ export default function App() {
   const handleRestoreBackup = (backup: BackupRecord) => {
     if (backup.commitSha !== PINNED_COMMIT_SHA) return;
     setCanonState((prev) => {
-      if (prev.baseCommitSha !== PINNED_COMMIT_SHA || prev.gameVersion !== PINNED_GAME_VERSION) return prev;
+      if (
+        prev.baseCommitSha !== PINNED_COMMIT_SHA ||
+        prev.gameVersion !== PINNED_GAME_VERSION ||
+        !hasCurrentPinnedSourceManifest(prev.sourceFiles)
+      ) return prev;
       const safetyBackup: BackupRecord = {
         id: makeId('bk'),
         createdAt: new Date().toISOString(),
