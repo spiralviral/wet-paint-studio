@@ -363,6 +363,8 @@ I have attached the exported Game Pack from **Wet Paint Studio**:
 - \`wet-paint-game-pack.json\` (authoritative structured data, schemaVersion \`${manifest.schemaVersion}\`, gameVersion \`${manifest.gameVersion}\`)
 - \`Wet_Paint_story_bible_3e81b42c.md\` (exact read-only Story Bible — never treat Markdown as a mutation patch)
 - \`WORLD_CANON.md\` (governing world, naming, and setting rules; read-only)
+- \`PHASE0_ASSET_MANIFEST.md\` (authoritative inventory of planned game art and asset requirements; read-only)
+- \`PHASE0_INTEGRATION_CONTRACT.md\` (asset dimensions, formats, IDs, ownership, and runtime integration rules; read-only)
 - \`playable-story-source.json\` (read-only, commit-pinned TypeScript source for playable chapters and endings; never import this as a mutation patch)
 - \`manifest.json\` (pinned branch \`${manifest.sourceBranch}\`, commit \`${manifest.sourceCommitSha}\`, and full SHA-256 hashes)
 - \`contracts.d.ts\` (TypeScript contracts from the same game commit)
@@ -411,7 +413,7 @@ ${manifest.files
 ${hashPreview}
 
 ## Task
-Review the structured Game Pack against the read-only Story Bible, WORLD_CANON, and playable-story-source bundle. Use the source bundle to verify actual node IDs, choices, flags, effects, requirements, and ending routes. Never modify game source directly; propose only canon-field operations supported by the Studio allowlists. Check names and locations against WORLD_CANON. Return your proposed \`ProposedChangeSet\` JSON below (with clear \`reason\` strings per operation).
+Review the structured Game Pack against the read-only Story Bible, WORLD_CANON, Phase 0 asset manifest, Phase 0 integration contract, and playable-story-source bundle. Use the source bundle to verify actual node IDs, choices, flags, effects, requirements, and ending routes. Never modify game source directly; propose only canon-field operations supported by the Studio allowlists. Check names and locations against WORLD_CANON. Return your proposed \`ProposedChangeSet\` JSON below (with clear \`reason\` strings per operation).
 `;
 }
 
